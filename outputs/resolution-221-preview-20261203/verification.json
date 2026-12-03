@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-03",
+  "branch": "preview/resolution-221-pdf-20261203",
+  "scope": "Preview-only published Resolution 221-2026 approved 2026-10-19",
+  "local": {
+    "nextProductionBuild": "passed using isolated Supabase test configuration",
+    "scopedEslint": "passed",
+    "helperTests": { "passed": 4, "exitCode": 0 },
+    "restrictedPdfServerTests": { "passed": 8, "exitCode": 0 },
+    "browserTests": {
+      "passedAssertions": 8,
+      "devices": ["desktop Chromium", "mobile Chromium emulation"],
+      "content": "isolated published/unpublished Supabase fixtures and sample PDF",
+      "covered": [
+        "target iframe below details and keyboard-accessible new-tab link",
+        "original attachment preserved",
+        "unrelated Resolution 232-2026 unchanged",
+        "unpublished target unavailable",
+        "missing and invalid URL fallback",
+        "production environment excludes test URL from HTML",
+        "anonymous fixture PDF requests without cookies or Authorization",
+        "no page errors or horizontal overflow"
+      ],
+      "runnerLimitation": "Windows webServer teardown stalled after assertions; only the owned runner was interrupted. Ports 3051-3054 were confirmed closed.",
+      "screenshots": [
+        "local-fixture-target-desktop.png",
+        "local-fixture-target-mobile.png"
+      ],
+      "screenshotNote": "Native focus/skip-link overlay after closing the PDF popup is visible in the captures. PDF content is the sample fixture, not the office file."
+    }
+  },
+  "livePdf": {
+    "host": "liverpool-regime-gbp-nasa.trycloudflare.com",
+    "path": "/RN2212026.pdf",
+    "anonymousHttpStatus": 302,
+    "redirectHost": "login.trycloudflare.com",
+    "freshBrowserContext": "redirected to Cloudflare Access HTML containing an email input",
+    "anonymousPdfVerified": false,
+    "required": "A separate restricted single-PDF tunnel without email authentication, followed by a new anonymous direct-link and iframe check"
+  },
+  "deployment": {
+    "created": false,
+    "reason": "No authenticated GitHub/Vercel deployment access in the workspace",
+    "previewEnvironmentUpdated": false,
+    "hostedViewerVerified": false,
+    "productionChanged": false,
+    "supabaseChanged": false,
+    "cmsPermissionsChanged": false
+  }
+}

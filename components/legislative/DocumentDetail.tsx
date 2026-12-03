@@ -88,6 +88,10 @@ export function DocumentDetail({
               >
                 Open PDF in new tab
               </a>
+              <p className="meta">
+                If the embedded PDF is blank on your phone, open it in a new
+                tab.
+              </p>
               <iframe
                 src={previewPdfUrl}
                 title={`${label} No. ${numberWithYear} PDF`}
