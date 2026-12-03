@@ -5,6 +5,7 @@ import { collectionName } from "@/lib/admin/content";
 import { definitions } from "@/lib/content/schema";
 import { isDocumentCollection } from "@/lib/legislative/config";
 import { legislativeOptions } from "@/lib/legislative/server";
+import { archivePdfUrl } from "@/lib/legislative/archive-path";
 export default async function Page({
   params,
 }: {
@@ -30,6 +31,13 @@ export default async function Page({
   const options = await legislativeOptions(context, r.office_id);
   const official = (id: string) =>
     options.officials.find((o) => o.id === id)?.name;
+  const archiveUrl =
+    collection === "ordinances" || collection === "resolutions"
+      ? archivePdfUrl(r.archive_path, collection, r.year, {
+          VERCEL_ENV: process.env.VERCEL_ENV,
+          ARCHIVE_BASE_URL: process.env.ARCHIVE_BASE_URL,
+        })
+      : undefined;
   return (
     <article className="staff-card">
       <h1>{r.title}</h1>
@@ -38,6 +46,7 @@ export default async function Page({
           ["Document number", r.number],
           ["Date", r.date_approved || r.date],
           ["Year", r.year],
+          ["Archive PDF path", r.archive_path],
           [
             "Approval method",
             r.approval_mode === "mass_motion" ? "Mass motion" : null,
@@ -85,6 +94,13 @@ export default async function Page({
         <p>
           <a href={r.pdf_url || r.file_url} target="_blank" rel="noreferrer">
             View PDF attachment
+          </a>
+        </p>
+      )}
+      {archiveUrl && (
+        <p>
+          <a href={archiveUrl} target="_blank" rel="noreferrer">
+            Open archive PDF in new tab
           </a>
         </p>
       )}

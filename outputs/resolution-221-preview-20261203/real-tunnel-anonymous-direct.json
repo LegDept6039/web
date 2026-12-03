@@ -1,0 +1,73 @@
+{
+  "checkedAt": "2026-12-03T05:39:03.560Z",
+  "requestedPdf": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+  "mode": "anonymous-direct-pdf",
+  "noExternalRequestInterception": true,
+  "profiles": [
+    {
+      "name": "desktop",
+      "initialCookieCount": 0,
+      "errors": [],
+      "externalResponses": [
+        {
+          "status": 200,
+          "contentType": "application/pdf"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "externalRequests": [
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "finalPageUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+      "emailInputCount": 0
+    },
+    {
+      "name": "mobile",
+      "initialCookieCount": 0,
+      "errors": [],
+      "externalResponses": [
+        {
+          "status": 200,
+          "contentType": "application/pdf"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "externalRequests": [
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "finalPageUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+      "emailInputCount": 0
+    }
+  ],
+  "directResponse": {
+    "status": 200,
+    "contentType": "application/pdf",
+    "finalUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+    "length": 1047249,
+    "pdfSignature": "%PDF-",
+    "emailOrLoginPrompt": false,
+    "isPdf": true
+  }
+}

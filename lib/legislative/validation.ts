@@ -1,6 +1,7 @@
 import type { Collection } from "@/lib/content/schema";
 import { publicationPosition } from "@/lib/admin/publication";
 import { documentApprovalMode } from "./approval";
+import { archiveDocumentPath, parseArchivePath } from "./archive-path";
 import {
   COMMITTEE_DESCRIPTION_MAX_LENGTH,
   isDocumentCollection,
@@ -36,6 +37,8 @@ export function parseLegislative(
     throw new Error("Choose exactly one author and at most one co-author.");
   if (form.getAll("approval_mode").length > 1)
     throw new Error("Choose one approval method.");
+  if (form.getAll("archive_filename").length > 1)
+    throw new Error("Enter one archive PDF filename.");
   const row: Record<string, unknown> = {
     id: existing?.id || crypto.randomUUID(),
   };
@@ -142,6 +145,25 @@ export function parseLegislative(
         throw new Error("Year must match the document date.");
       if (row.author_id && row.author_id === row.co_author_id)
         throw new Error("Author and co-author must be different officials.");
+      if (form.has("archive_filename")) {
+        const filename = String(form.get("archive_filename") || "");
+        row.archive_path = filename
+          ? archiveDocumentPath(collection, Number(row.year), filename)
+          : null;
+      } else if (existing?.archive_path) {
+        const archive = parseArchivePath(existing.archive_path);
+        if (!archive || archive.collection !== collection)
+          throw new Error(
+            "Review the saved archive PDF filename before saving.",
+          );
+        // Older clients omit this field. Preserve the filename while keeping
+        // its folder aligned with any corrected document year.
+        row.archive_path = archiveDocumentPath(
+          collection,
+          Number(row.year),
+          archive.filename,
+        );
+      }
       if (approvalMode === "mass_motion")
         Object.assign(row, { author: "", co_author: null });
       if (!existing)

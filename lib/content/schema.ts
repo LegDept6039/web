@@ -90,6 +90,7 @@ const documentFields = {
   status: text("status"),
   summary: text("summary"),
   pdfUrl: url("pdf_url", true),
+  archivePath: { ...text("archive_path"), optional: true },
   isSample: sample,
 };
 export const definitions: { [K in Collection]: Definition<Collections[K]> } = {

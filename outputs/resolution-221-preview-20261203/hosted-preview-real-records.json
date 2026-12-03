@@ -1,0 +1,142 @@
+{
+  "checkedAt": "2026-12-03T06:01:14.475Z",
+  "site": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app",
+  "pdfUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+  "mode": "hosted-vercel-preview-real-supabase-real-pdf",
+  "fixtures": false,
+  "interception": false,
+  "profiles": [
+    {
+      "name": "desktop",
+      "initialCookieCount": 0,
+      "pageErrors": [],
+      "pdfResponses": [
+        {
+          "status": 200,
+          "contentType": "application/pdf"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "pdfRequests": [
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "archiveStatus": 200,
+      "selectedTerm": "4a551127-9393-41b8-8b55-e42c88279751",
+      "targetMatchCount": 1,
+      "recordHref": "/legislative/resolutions/fb491691-4cc8-4dcb-a108-fa931720a8f3?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D221-2026",
+      "target": {
+        "url": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/fb491691-4cc8-4dcb-a108-fa931720a8f3?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D221-2026",
+        "heading": "Resolution No. 221-2026",
+        "approved": "October 19, 2026",
+        "bodyReadable": true,
+        "bodyLength": 275,
+        "iframeSrc": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+        "iframeTitle": "Resolution No. 221-2026 PDF",
+        "viewerBox": {
+          "x": 220,
+          "y": 249.9375,
+          "width": 1000,
+          "height": 750
+        },
+        "noOverflow": true,
+        "openLink": {
+          "href": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+          "target": "_blank",
+          "visible": true
+        },
+        "usualAttachment": "Document Attachment\n\nThe official PDF has not been supplied. A verified document link will appear here when published by the municipality.",
+        "popupUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+        "popupEmailInputs": 0
+      },
+      "unrelatedMatchCount": 1,
+      "unrelated": {
+        "url": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/0db434e9-2b0d-4b97-b366-9b9b208f019b?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D232-2026",
+        "heading": "Resolution No. 232-2026",
+        "previewCount": 0,
+        "attachmentHref": null,
+        "attachmentText": "Document Attachment\n\nThe official PDF has not been supplied. A verified document link will appear here when published by the municipality.",
+        "bodyReadable": true,
+        "noOverflow": true
+      },
+      "passed": true
+    },
+    {
+      "name": "mobile",
+      "initialCookieCount": 0,
+      "pageErrors": [],
+      "pdfResponses": [
+        {
+          "status": 200,
+          "contentType": "application/pdf"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "pdfRequests": [
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "archiveStatus": 200,
+      "selectedTerm": "4a551127-9393-41b8-8b55-e42c88279751",
+      "targetMatchCount": 1,
+      "recordHref": "/legislative/resolutions/fb491691-4cc8-4dcb-a108-fa931720a8f3?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D221-2026",
+      "target": {
+        "url": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/fb491691-4cc8-4dcb-a108-fa931720a8f3?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D221-2026",
+        "heading": "Resolution No. 221-2026",
+        "approved": "October 19, 2026",
+        "bodyReadable": true,
+        "bodyLength": 285,
+        "iframeSrc": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+        "iframeTitle": "Resolution No. 221-2026 PDF",
+        "viewerBox": {
+          "x": 20,
+          "y": 95.421875,
+          "width": 350,
+          "height": 498
+        },
+        "noOverflow": true,
+        "openLink": {
+          "href": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+          "target": "_blank",
+          "visible": true
+        },
+        "usualAttachment": "Document Attachment\n\nThe official PDF has not been supplied. A verified document link will appear here when published by the municipality.",
+        "popupUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+        "popupEmailInputs": 0
+      },
+      "unrelatedMatchCount": 1,
+      "unrelated": {
+        "url": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/0db434e9-2b0d-4b97-b366-9b9b208f019b?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D232-2026",
+        "heading": "Resolution No. 232-2026",
+        "previewCount": 0,
+        "attachmentHref": null,
+        "attachmentText": "Document Attachment\n\nThe official PDF has not been supplied. A verified document link will appear here when published by the municipality.",
+        "bodyReadable": true,
+        "noOverflow": true
+      },
+      "passed": true
+    }
+  ],
+  "publicAccessProbe": {
+    "status": 200,
+    "finalUrl": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions",
+    "contentType": "text/html; charset=utf-8",
+    "vercelLogin": false
+  }
+}

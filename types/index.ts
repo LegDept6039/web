@@ -32,6 +32,7 @@ export interface LegislativeDocument extends ContentRecord {
   status: string;
   summary: string;
   pdfUrl?: string;
+  archivePath?: string;
 }
 export type Ordinance = LegislativeDocument;
 export type Resolution = LegislativeDocument;

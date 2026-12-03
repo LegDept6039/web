@@ -1,0 +1,41 @@
+{
+  "scope": "Local production-build Preview with isolated Supabase metadata and the real office PDF; no hosted database or production changes",
+  "pdfUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+  "publicDirectPdfVerified": true,
+  "publicDirectResponse": {
+    "status": 200,
+    "contentType": "application/pdf",
+    "bytes": 1047249,
+    "signature": "%PDF-",
+    "redirect": false
+  },
+  "browserContexts": [
+    "Fresh desktop Chrome",
+    "Fresh Chrome with iPhone 13 emulation"
+  ],
+  "initialCookies": 0,
+  "pdfRequestsHadAuthenticationHeaders": false,
+  "emailOrCodePrompt": false,
+  "visuallyConfirmedFirstPage": {
+    "resolution": "Resolution No. 221, Series of 2026",
+    "sessionDate": "October 19, 2026",
+    "nativeViewerPages": 2
+  },
+  "targetLocalPreview": {
+    "heading": "Resolution No. 221-2026",
+    "realPdfIframeResponse": "200 application/pdf",
+    "nativePdfRenderedDesktopAndMobile": true,
+    "openInNewTabWorkedDesktopAndMobile": true,
+    "horizontalOverflow": false,
+    "pageErrors": []
+  },
+  "unrelatedLocalPreview": {
+    "heading": "Resolution No. 232-2026",
+    "testViewerAbsentDesktopAndMobile": true,
+    "originalAttachmentPreserved": true,
+    "horizontalOverflow": false
+  },
+  "externalRequestsIntercepted": false,
+  "localMetadataSource": "tests/fixtures/preview-pdf.mjs wrapping the read-only Supabase test fixture; metadata is not a hosted record audit",
+  "ownedPort3055Closed": true
+}

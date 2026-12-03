@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-03",
+  "branch": "preview/resolution-221-pdf-20261203",
+  "scope": "Preview-only published Resolution 221-2026 approved 2026-10-19",
+  "local": {
+    "nextProductionBuild": "passed using isolated Supabase test configuration",
+    "scopedEslint": "passed",
+    "realPdfViewer": {
+      "summary": "real-tunnel-browser-summary.json",
+      "productionBuildWithPreviewEnvironment": true,
+      "metadata": "isolated Supabase fixture; not a hosted database audit",
+      "pdf": "real office RN2212026.pdf without external request interception",
+      "desktopAndMobileEmulation": "iframe and new-tab link rendered the PDF without authentication; unrelated Resolution 232 unchanged",
+      "visuallyConfirmed": "Resolution 221 Series of 2026; October 19, 2026 session",
+      "ownedPort3055Closed": true
+    },
+    "helperTests": { "passed": 4, "exitCode": 0 },
+    "restrictedPdfServerTests": { "passed": 8, "exitCode": 0 },
+    "browserTests": {
+      "passedAssertions": 8,
+      "devices": ["desktop Chromium", "mobile Chromium emulation"],
+      "content": "isolated published/unpublished Supabase fixtures and sample PDF",
+      "covered": [
+        "target iframe below details and keyboard-accessible new-tab link",
+        "original attachment preserved",
+        "unrelated Resolution 232-2026 unchanged",
+        "unpublished target unavailable",
+        "missing and invalid URL fallback",
+        "production environment excludes test URL from HTML",
+        "anonymous fixture PDF requests without cookies or Authorization",
+        "no page errors or horizontal overflow"
+      ],
+      "runnerLimitation": "Windows webServer teardown stalled after assertions; only the owned runner was interrupted. Ports 3051-3054 were confirmed closed.",
+      "screenshots": [
+        "local-fixture-target-desktop.png",
+        "local-fixture-target-mobile.png"
+      ],
+      "screenshotNote": "Native focus/skip-link overlay after closing the PDF popup is visible in the captures. PDF content is the sample fixture, not the office file."
+    }
+  },
+  "livePdf": {
+    "host": "deposit-roles-salon-ham.trycloudflare.com",
+    "path": "/RN2212026.pdf",
+    "anonymousRangeStatus": 206,
+    "contentType": "application/pdf",
+    "validPdfHeader": true,
+    "fullPdfBytes": 1047249,
+    "redirectHost": null,
+    "freshBrowserContext": "Desktop/mobile Chrome contexts received HTTP 200 PDF with zero initial cookies, no Authorization header, no email input and no redirect",
+    "anonymousPdfVerified": true,
+    "privatePaths": { "/": 404, "/draft.pdf": 404, "/admin": 404 },
+    "required": "Update the branch-specific Vercel Preview variable, resolve deployment failure and verify the hosted iframe"
+  },
+  "deployment": {
+    "branchPushed": true,
+    "testedCommit": "48cb483",
+    "verifiedDeploymentCommit": "6481c60",
+    "previewReady": true,
+    "verifiedStatus": "Vercel: Deployment has completed",
+    "statusUpdatedAt": "2026-12-03T14:01:10+08:00",
+    "previewUrl": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app",
+    "dashboardUrl": "https://vercel.com/legislativedept6039-2219/legislativedept6039/465NnKkNcpHfW6fkv1Vo2sLQJ7zn",
+    "previousFailure": "The old build lacked SUPABASE_URL and/or SUPABASE_PUBLISHABLE_KEY. User added Preview values; fresh build5649645 succeeded.",
+    "previewEnvironmentUpdated": true,
+    "environmentUpdatedBy": "user; user also confirmed new full PDF URL saved in Preview",
+    "hostedViewerVerified": true,
+    "hostedAccess": "User added a Deployment Protection Exception for only the test Preview hostname. Fresh desktop/mobile contexts reached the public archive, live Resolution 221 detail and real PDF without cookies, Authorization headers, login, email or code. Unrelated Resolution 232 retained its ordinary attachment behavior.",
+    "targetPreviewUrl": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/fb491691-4cc8-4dcb-a108-fa931720a8f3",
+    "hostedEvidence": "hosted-preview-real-records.json",
+    "productionChanged": false,
+    "supabaseChanged": false,
+    "cmsPermissionsChanged": false
+  }
+}
