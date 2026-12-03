@@ -14,7 +14,9 @@ Create a separate tunnel to the restricted server below. Leave the existing arch
 
 The real PDF also rendered in the local production-build Preview viewer on desktop and mobile Chrome emulation. The new-tab link worked, and unrelated Resolution 232-2026 retained its ordinary attachment. Local resolution metadata was an isolated Supabase fixture; this does not verify the hosted database. The actual PDF's first page visibly confirms Resolution No. 221, Series of 2026, and the October 19, 2026 session. Evidence is in `outputs/resolution-221-preview-20261203/real-tunnel-browser-summary.json`.
 
-The preview branch was pushed to GitHub. The [Vercel deployment for commit 7e1b94e](https://vercel.com/legislativedept6039-2219/legislativedept6039/8LHKovQHiwk5xNbNmkuZShPo1rBK) failed. The user supplied its build error: `Supabase mode requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY`. This means the failed build lacked one or both required values. The user reported adding the values to Preview afterward; a new Preview build must verify that correction. Keep `CONTENT_SOURCE=supabase`; do not substitute mock content to hide a configuration error. GitHub push access is available; authenticated Vercel environment/log access remains unavailable in this workspace. Update the branch-specific Preview PDF variable to the replacement URL above before the fresh deployment. No successful hosted Preview viewer has been verified yet.
+The [Vercel deployment for commit 7e1b94e](https://vercel.com/legislativedept6039-2219/legislativedept6039/8LHKovQHiwk5xNbNmkuZShPo1rBK) failed because its build lacked one or both required Supabase values, as confirmed by the user-supplied error: `Supabase mode requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY`. The user added the Preview values and confirmed the replacement `ARCHIVE_TEST_PDF_URL` was saved in Preview. The fresh build for commit **5649645** then succeeded at **1:52 PM Manila time on December 3, 2026**. Keep `CONTENT_SOURCE=supabase`; no mock fallback was introduced. GitHub push access is available; authenticated Vercel settings access remains unavailable in this workspace.
+
+The deployed [Preview site](https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app) and its [successful deployment overview](https://vercel.com/legislativedept6039-2219/legislativedept6039/2msCEtAmRkgzntXhvPWAUneAgmUs) are available. A signed-out request to the deployed archive redirects to `vercel.com/login`, so Vercel Deployment Protection currently blocks the hosted record and viewer tests. This is separate from Cloudflare, Supabase, and the site's staff login. Section 6 explains how to allow public access to just this Preview hostname. The local tests and direct PDF checks above are separate evidence.
 
 ## 1. Windows PowerShell: copy the one-file server into Ubuntu
 
@@ -136,7 +138,15 @@ All three must return `404`. The only public file is the approved test PDF; anyo
 4. Save. The tested branch is already on GitHub. Inspect the failed deployment's build logs and resolve the reported error, then use this branch's Preview deployment **Redeploy** action. Confirm the selected deployment is **Preview**. Never choose Promote to Production.
 5. Open the new Preview deployment URL from its deployment details. An environment-variable edit affects new deployments, not an already built deployment. Branch-specific values override the common Preview value. [Vercel environment-variable documentation](https://vercel.com/docs/environment-variables).
 
-If Vercel's own Deployment Protection prompts for a Vercel login before any page loads, that is separate from Cloudflare and the site's staff login. For anonymous Preview-page testing, an authorized project administrator must allow public access to **this Preview** using the plan's available controls. Do not disable production protection or staff authentication. Until that is resolved, the direct PDF can still be verified anonymously, but the Preview page cannot be called publicly verified.
+For anonymous access to this Preview, an authorized project administrator can add a **Deployment Protection Exception for this one domain**:
+
+1. In the existing Vercel project, open **Deployment Protection** (under Security or the project settings/sidebar).
+2. In **Deployment Protection Exceptions**, select **Add Domain**.
+3. Enter `legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app` and select **Continue**.
+4. Enter that same domain again and the confirmation text `unprotect my domain`, then select **Confirm**.
+5. Open the Preview in a new private window. It should reach the municipal page without a Vercel login. This exception applies to existing and future deployments at that Preview hostname. The app's staff login and CMS permissions still apply inside the site.
+
+Vercel's current documentation makes domain exceptions available on all plans. Keep the production domain and unrelated Preview domains out of the exception list; no project-wide protection toggle is needed. Until the exception is saved and checked, the hosted page cannot be called publicly verified. [Vercel Deployment Protection Exceptions](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/deployment-protection-exceptions).
 
 ## 7. Preview page: desktop/mobile and isolation checks
 
@@ -154,6 +164,8 @@ If the direct PDF works but the embedded view stays blank, try the new-tab link 
 ## 8. Stop the temporary test
 
 In **Ubuntu terminal B**, press `Ctrl+C` to stop only the new PDF Quick Tunnel. In **terminal A**, press `Ctrl+C` to stop only the restricted PDF server. Leave the original protected services running. Remove/blank the branch-specific `ARCHIVE_TEST_PDF_URL` and redeploy Preview if you want to remove its test viewer. Do not promote or merge this test into production.
+
+To restore Vercel protection for this test Preview afterward, remove only its domain from **Deployment Protection Exceptions**. Confirm that domain and the text `reprotect my domain` when prompted. This changes the Preview exception, not production or the site's staff permissions.
 
 ## Local server verification
 

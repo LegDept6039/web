@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-12-03T05:59:28.614Z",
+  "site": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app",
+  "pdfUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+  "mode": "hosted-vercel-preview-real-supabase-real-pdf",
+  "fixtures": false,
+  "interception": false,
+  "profiles": [],
+  "publicAccessProbe": {
+    "status": 200,
+    "finalUrl": "https://vercel.com/login",
+    "contentType": "text/html; charset=utf-8",
+    "vercelLogin": true
+  },
+  "blocked": "Preview requires Vercel authentication; no bypass attempted"
+}
