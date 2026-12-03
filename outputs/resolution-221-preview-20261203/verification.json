@@ -5,6 +5,15 @@
   "local": {
     "nextProductionBuild": "passed using isolated Supabase test configuration",
     "scopedEslint": "passed",
+    "realPdfViewer": {
+      "summary": "real-tunnel-browser-summary.json",
+      "productionBuildWithPreviewEnvironment": true,
+      "metadata": "isolated Supabase fixture; not a hosted database audit",
+      "pdf": "real office RN2212026.pdf without external request interception",
+      "desktopAndMobileEmulation": "iframe and new-tab link rendered the PDF without authentication; unrelated Resolution 232 unchanged",
+      "visuallyConfirmed": "Resolution 221 Series of 2026; October 19, 2026 session",
+      "ownedPort3055Closed": true
+    },
     "helperTests": { "passed": 4, "exitCode": 0 },
     "restrictedPdfServerTests": { "passed": 8, "exitCode": 0 },
     "browserTests": {
@@ -30,13 +39,17 @@
     }
   },
   "livePdf": {
-    "host": "liverpool-regime-gbp-nasa.trycloudflare.com",
+    "host": "deposit-roles-salon-ham.trycloudflare.com",
     "path": "/RN2212026.pdf",
-    "anonymousHttpStatus": 302,
-    "redirectHost": "login.trycloudflare.com",
-    "freshBrowserContext": "redirected to Cloudflare Access HTML containing an email input",
-    "anonymousPdfVerified": false,
-    "required": "A separate restricted single-PDF tunnel without email authentication, followed by a new anonymous direct-link and iframe check"
+    "anonymousRangeStatus": 206,
+    "contentType": "application/pdf",
+    "validPdfHeader": true,
+    "fullPdfBytes": 1047249,
+    "redirectHost": null,
+    "freshBrowserContext": "Desktop/mobile Chrome contexts received HTTP 200 PDF with zero initial cookies, no Authorization header, no email input and no redirect",
+    "anonymousPdfVerified": true,
+    "privatePaths": { "/": 404, "/draft.pdf": 404, "/admin": 404 },
+    "required": "Update the branch-specific Vercel Preview variable, resolve deployment failure and verify the hosted iframe"
   },
   "deployment": {
     "branchPushed": true,
@@ -44,7 +57,7 @@
     "previewReady": false,
     "verifiedStatus": "Vercel deployment failed",
     "dashboardUrl": "https://vercel.com/legislativedept6039-2219/legislativedept6039/DFjxupzJYti96yqHqLjpPkhfdcjr",
-    "reason": "Authenticated GitHub status confirms failure; no diagnostic build logs or authenticated Vercel environment access are available. Cause remains unverified.",
+    "reason": "User supplied the failed build error: Supabase mode requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. One or both values were missing at build time. User reports adding Preview values; a new deployment is needed to verify that correction.",
     "previewEnvironmentUpdated": false,
     "hostedViewerVerified": false,
     "productionChanged": false,

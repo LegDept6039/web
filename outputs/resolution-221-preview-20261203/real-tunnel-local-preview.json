@@ -1,0 +1,129 @@
+{
+  "checkedAt": "2026-12-03T05:48:32.026Z",
+  "requestedPdf": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+  "mode": "local-preview-real-pdf",
+  "noExternalRequestInterception": true,
+  "profiles": [
+    {
+      "name": "desktop",
+      "initialCookieCount": 0,
+      "errors": [],
+      "externalResponses": [
+        {
+          "status": 200,
+          "contentType": "application/pdf"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "externalRequests": [
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "heading": "Resolution No. 221-2026",
+      "iframeSrc": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+      "iframeTitle": "Resolution No. 221-2026 PDF",
+      "iframeVisible": true,
+      "viewerSize": {
+        "x": 220,
+        "y": 249.9375,
+        "width": 1000,
+        "height": 750
+      },
+      "noOverflow": true,
+      "openLink": {
+        "href": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+        "target": "_blank",
+        "visible": true
+      },
+      "popupUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+      "unrelated": {
+        "heading": "Resolution No. 232-2026",
+        "previewCount": 0,
+        "attachment": "https://records.example.test/resolution-232-2026.pdf",
+        "noOverflow": true
+      }
+    },
+    {
+      "name": "mobile",
+      "initialCookieCount": 0,
+      "errors": [],
+      "externalResponses": [
+        {
+          "status": 200,
+          "contentType": "application/pdf"
+        },
+        {
+          "status": 200,
+          "contentType": "application/pdf"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "externalRequests": [
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "isNavigation": true,
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "heading": "Resolution No. 221-2026",
+      "iframeSrc": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+      "iframeTitle": "Resolution No. 221-2026 PDF",
+      "iframeVisible": true,
+      "viewerSize": {
+        "x": 20,
+        "y": 94.84375,
+        "width": 350,
+        "height": 498
+      },
+      "noOverflow": true,
+      "openLink": {
+        "href": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+        "target": "_blank",
+        "visible": true
+      },
+      "popupUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+      "unrelated": {
+        "heading": "Resolution No. 232-2026",
+        "previewCount": 0,
+        "attachment": "https://records.example.test/resolution-232-2026.pdf",
+        "noOverflow": true
+      }
+    }
+  ],
+  "directResponse": {
+    "status": 200,
+    "contentType": "application/pdf",
+    "finalUrl": "https://deposit-roles-salon-ham.trycloudflare.com/RN2212026.pdf",
+    "length": 1047249,
+    "pdfSignature": "%PDF-",
+    "emailOrLoginPrompt": false,
+    "isPdf": true
+  }
+}
