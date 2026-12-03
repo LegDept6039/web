@@ -1,0 +1,60 @@
+{
+  "scope": "Local production-build Preview and production-mode checks with isolated Supabase transport and sample PDF fixtures",
+  "hostedDatabaseWrites": false,
+  "realOfficePdfsVerifiedForThisFeature": false,
+  "dataTests": {
+    "command": "node node_modules/@playwright/test/cli.js test --config playwright.data.config.ts archive-path.spec.ts",
+    "passed": 8,
+    "exitCode": 0,
+    "includesControlSuffixRegressions": true
+  },
+  "browserTests": {
+    "command": "node node_modules/@playwright/test/cli.js test --config tmp/pw-archive-no-webserver.config.ts",
+    "uniqueScenariosPassed": 8,
+    "projects": [
+      "desktop Chrome",
+      "Chrome with iPhone 13 emulation"
+    ],
+    "allFinalRunAssertionsPassed": true,
+    "runnerCanceledAfterAssertions": false,
+    "exitCode": 0,
+    "durationSeconds": 33.2,
+    "serverLifecycle": "Three manually started isolated servers; runner completed before server cleanup"
+  },
+  "verified": [
+    "Filename-only resolution and ordinance saves derive canonical type/year paths",
+    "A forged archive_path form value cannot override filename-derived paths",
+    "Saving and reopening preserves filename and legacy PDF URL",
+    "Unsafe filenames are rejected by the save action",
+    "Omitting archive_filename preserves the existing filename/path",
+    "Explicit blank clears archive_path while retaining the legacy attachment",
+    "Anonymous publication API excludes drafts, Executive scope, wrong year, unknown and unsafe paths",
+    "Duplicate path and extra query parameters are denied",
+    "Changing ARCHIVE_BASE_URL moves PDF links without changing the stored canonical path",
+    "Unpublishing is immediately reflected by lookup and public detail",
+    "Lookup outages return 503 and do not reuse an earlier published result",
+    "Production mode disables archive viewer and publication API despite a valid configured base",
+    "Existing mobile and desktop viewer layouts render sample PDF fixtures without horizontal overflow"
+  ],
+  "fixtureRecords": [
+    {
+      "number": "221-2026",
+      "dateApproved": "2026-10-19",
+      "session": "64th Regular Session",
+      "path": "Resolution/2026/RN2212026.pdf"
+    },
+    {
+      "number": "232-2026",
+      "dateApproved": "2026-11-09",
+      "session": "66th Regular Session",
+      "path": "Resolution/2026/RN2322026.pdf"
+    }
+  ],
+  "screenshots": "Local fixture screenshots cover both numbered resolutions and dates, staff filename field and production-disabled view on desktop/mobile. They are not hosted or real office PDF evidence.",
+  "ownedPortsClosed": [
+    3061,
+    3062,
+    3063
+  ],
+  "screenshotNotes": "Readable full-page sample PDF captures retained; offscreen fixed Skip link can appear in scrolled full-page Chrome screenshots. One desktop viewport capture avoids that artifact without CSS changes."
+}
