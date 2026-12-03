@@ -7,9 +7,11 @@ import { formatDate } from "@/lib/utils";
 export function DocumentDetail({
   document: d,
   kind,
+  previewPdfUrl,
 }: {
   document: LegislativeDocument;
   kind: "ordinances" | "resolutions";
+  previewPdfUrl?: string;
 }) {
   const label = kind === "ordinances" ? "Ordinance" : "Resolution";
   const number = d.number.trim();
@@ -74,34 +76,53 @@ export function DocumentDetail({
               </div>
             )}
           </dl>
+          {previewPdfUrl && (
+            <div className="record-pdf-preview">
+              <a
+                className="text-link"
+                href={previewPdfUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open PDF in new tab
+              </a>
+              <iframe
+                src={previewPdfUrl}
+                title={`${label} No. ${numberWithYear} PDF`}
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          )}
           <section className="record-body" aria-labelledby="record-body-title">
             <h2 id="record-body-title">Body</h2>
             <RecordBody key={d.id} text={d.summary} />
           </section>
-          <section
-            className="record-attachment"
-            aria-labelledby="record-attachment-title"
-          >
-            <FileText size={24} aria-hidden="true" />
-            <div>
-              <h2 id="record-attachment-title">Document Attachment</h2>
-              {d.pdfUrl ? (
-                <a
-                  className="text-link"
-                  href={d.pdfUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View PDF document
-                </a>
-              ) : (
-                <p>
-                  The official PDF has not been supplied. A verified document
-                  link will appear here when published by the municipality.
-                </p>
-              )}
-            </div>
-          </section>
+          {(!previewPdfUrl || d.pdfUrl) && (
+            <section
+              className="record-attachment"
+              aria-labelledby="record-attachment-title"
+            >
+              <FileText size={24} aria-hidden="true" />
+              <div>
+                <h2 id="record-attachment-title">Document Attachment</h2>
+                {d.pdfUrl ? (
+                  <a
+                    className="text-link"
+                    href={d.pdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View PDF document
+                  </a>
+                ) : (
+                  <p>
+                    The official PDF has not been supplied. A verified document
+                    link will appear here when published by the municipality.
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
           <Link className="text-link" href={`/legislative/${kind}`}>
             <ArrowLeft size={16} />
             Back to {kind}

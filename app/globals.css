@@ -1585,6 +1585,22 @@ footer {
   font: 600 17px/1.4 Arial, Helvetica, sans-serif;
   letter-spacing: normal;
 }
+.record-pdf-preview {
+  margin-bottom: 28px;
+}
+.record-pdf-preview .text-link {
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+.record-pdf-preview iframe {
+  display: block;
+  width: 100%;
+  height: min(75vh, 50rem);
+  height: min(75svh, 50rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--light);
+}
 .record-body-copy {
   --record-body-preview-lines: 5;
   margin-top: 12px;
