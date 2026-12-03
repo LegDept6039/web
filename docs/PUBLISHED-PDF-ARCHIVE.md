@@ -22,6 +22,14 @@ The [content-database skill](../.agents/skills/dynamic-content-database/SKILL.md
 
 Environment changes affect new deployments. If a Quick Tunnel hostname changes, update only `ARCHIVE_BASE_URL` and redeploy Preview; leave stored relative paths alone.
 
+### Preview staff sign-in
+
+Staff username sign-in requires all three existing Supabase variables in Preview: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY`. Public pages and an enabled login form establish only that the public URL/key are configured. The server uses the administration key to resolve the private username before checking the password. Local `.env.local` values are not uploaded to Vercel.
+
+If the form reports **The sign-in service is unavailable. Please try again later.**, check the Preview administration key and any branch-specific override first. Use the valid existing key for the same Supabase project, without adding a `NEXT_PUBLIC_` prefix. A missing/invalid key, an unavailable private username lookup, or a later reset-status failure can all reach that generic error; the message alone does not prove the password is wrong. A fresh Preview deployment is required after saving environment changes. Do not reset accounts or weaken staff access policies to resolve this configuration issue.
+
+Use the branch URL above for the new CMS field. A deployment-specific hostname stays on its own build. Sign in on the branch hostname; login lands on the dashboard, so reopen the record edit link in the same tab afterward. The archive filename field is immediately below **Year**. It is still displayed, but disabled, for a read-only account.
+
 ## 3. Ubuntu VM: verify the two real files
 
 Run in **Ubuntu**, not PowerShell:
@@ -119,7 +127,7 @@ Each detail should embed its own file below the details and offer **Open PDF in 
 
 Local checks on December 3, 2026: production build, TypeScript and ESLint passed; 14 new path/database tests and all 25 archive-server tests passed. Browser evidence uses isolated Supabase responses and sample PDFs, not the office files. See `outputs/archive-path-preview-20261203/local-browser-verification.json` for the precise browser run status and desktop/mobile captures.
 
-The first read-only hosted readiness check found `archive_path` absent on both tables (PostgreSQL `42703`). The user then applied migration 040 and confirmed the Preview base variable and both real files. A second anonymous database check verified the new column exists on both tables; 221 and 232 remain published with the correct dates and empty archive bindings. The nested URLs previously returned `404`, while the old flat `/RN2212026.pdf` returned `206 application/pdf`. The next steps are the new Preview deployment, CMS filename saves, PC server update and two real-file checks. The agent has not changed hosted records or run hosted SQL.
+The first read-only hosted readiness check found `archive_path` absent on both tables (PostgreSQL `42703`). The user then applied migration 040 and confirmed the Preview base variable and both real files. A second anonymous database check verified the new column exists on both tables; 221 and 232 remain published with the correct dates and empty archive bindings. Preview commit `adff465` deployed successfully. The nested URLs previously returned `404`, while the old flat `/RN2212026.pdf` returned `206 application/pdf`. CMS access then hit the generic sign-in service error; a fresh-browser diagnostic reproduced it with one synthetic nonexistent username and no real staff login attempt. Read-only checks using the local configuration passed Auth health, the admin API and required staff tables. The actual Preview configuration still needs checking; see the staff sign-in guidance above. CMS filename saves, the PC server update and two real-file checks remain pending. The agent has not changed hosted records or run hosted SQL.
 
 Record actual hosted desktop/mobile results for both real files before considering Production. Local fixture tests do not verify the Synology files or deployed tunnel. The code's Preview-only guard needs a deliberate reviewed change for any later production rollout. No production promotion is part of this test.
 
