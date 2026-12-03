@@ -1,0 +1,127 @@
+export type ArchiveDocumentCollection = "ordinances" | "resolutions";
+export type ArchiveEnvironment = {
+  VERCEL_ENV?: string;
+  ARCHIVE_BASE_URL?: string;
+};
+
+const folders: Record<ArchiveDocumentCollection, string> = {
+  ordinances: "Ordinance",
+  resolutions: "Resolution",
+};
+
+function containsControl(value: string) {
+  return [...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+}
+
+function validFilename(value: string) {
+  return (
+    value.length <= 180 &&
+    /^[A-Za-z0-9][A-Za-z0-9 _().-]*\.pdf$/i.test(value) &&
+    !value.includes("..") &&
+    !containsControl(value)
+  );
+}
+
+/** Staff enter a basename; folder and year are always derived on the server. */
+export function archiveDocumentPath(
+  collection: ArchiveDocumentCollection,
+  year: number,
+  filename: string,
+): string {
+  if (!Object.hasOwn(folders, collection))
+    throw new Error("Choose an ordinance or resolution for the archive PDF.");
+  if (!Number.isInteger(year) || year < 1000 || year > 9999)
+    throw new Error("Enter a valid four-digit archive year.");
+  if (containsControl(filename))
+    throw new Error("PDF filenames cannot contain control characters.");
+  const name = filename.trim();
+  if (!validFilename(name))
+    throw new Error(
+      "Enter only a PDF filename (up to 180 characters), using letters, numbers, spaces, dots, dashes, underscores or parentheses. Paths and URLs are not allowed.",
+    );
+  return `${folders[collection]}/${year}/${name}`;
+}
+
+/** Stored paths are canonical, unencoded relative paths, never filesystem URLs. */
+export function parseArchivePath(value: unknown):
+  | {
+      collection: ArchiveDocumentCollection;
+      year: number;
+      filename: string;
+      path: string;
+    }
+  | undefined {
+  if (typeof value !== "string" || containsControl(value)) return undefined;
+  const parts = value.split("/");
+  if (parts.length !== 3 || !/^[1-9][0-9]{3}$/.test(parts[1])) return undefined;
+  const collection =
+    parts[0] === "Resolution"
+      ? "resolutions"
+      : parts[0] === "Ordinance"
+        ? "ordinances"
+        : undefined;
+  if (!collection || !validFilename(parts[2])) return undefined;
+  return {
+    collection,
+    year: Number(parts[1]),
+    filename: parts[2],
+    path: value,
+  };
+}
+
+export function archiveFilename(value: unknown): string {
+  return parseArchivePath(value)?.filename || "";
+}
+
+/** The initial rollout is limited to Vercel Preview, including its public gate. */
+export function archiveBaseUrl(
+  environment: ArchiveEnvironment,
+): URL | undefined {
+  if (environment.VERCEL_ENV !== "preview") return undefined;
+  const source = environment.ARCHIVE_BASE_URL?.trim();
+  if (
+    !source ||
+    source.length > 2000 ||
+    !/^https:\/\//i.test(source) ||
+    /[\s\\%]/.test(source) ||
+    containsControl(source)
+  )
+    return undefined;
+  try {
+    const url = new URL(source);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    )
+      return undefined;
+    if (!url.pathname.endsWith("/")) url.pathname += "/";
+    return url;
+  } catch {
+    return undefined;
+  }
+}
+
+export function archivePdfUrl(
+  path: unknown,
+  collection: ArchiveDocumentCollection,
+  year: number,
+  environment: ArchiveEnvironment,
+): string | undefined {
+  const parsed = parseArchivePath(path);
+  const base = archiveBaseUrl(environment);
+  if (
+    !parsed ||
+    !base ||
+    parsed.collection !== collection ||
+    parsed.year !== year
+  )
+    return undefined;
+  return new URL(parsed.path.split("/").map(encodeURIComponent).join("/"), base)
+    .href;
+}

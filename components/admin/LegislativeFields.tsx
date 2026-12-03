@@ -1,9 +1,13 @@
 "use client";
 import { termDisplayName, termForDate } from "@/lib/legislative/terms";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { COMMITTEE_DESCRIPTION_MAX_LENGTH } from "@/lib/legislative/config";
 import { documentApprovalMode } from "@/lib/legislative/approval";
+import {
+  archiveDocumentPath,
+  archiveFilename as savedArchiveFilename,
+} from "@/lib/legislative/archive-path";
 import type { Collection } from "@/lib/content/schema";
 import type {
   LegislativeOptions,
@@ -43,6 +47,30 @@ export function LegislativeFields({
   const [approvalMode, setApprovalMode] = useState(() =>
     documentApprovalMode(row.approval_mode),
   );
+  const archiveHelpId = useId();
+  const [archiveFilename, setArchiveFilename] = useState(() =>
+    savedArchiveFilename(row.archive_path),
+  );
+  const [archiveYear, setArchiveYear] = useState(String(row.year || ""));
+  let archivePath = "";
+  let archiveError = "";
+  if (
+    archiveFilename &&
+    (collection === "ordinances" || collection === "resolutions")
+  ) {
+    try {
+      archivePath = archiveDocumentPath(
+        collection,
+        Number(archiveYear),
+        archiveFilename,
+      );
+    } catch (error) {
+      archiveError =
+        error instanceof Error
+          ? error.message
+          : "Check the PDF filename and year.";
+    }
+  }
   const termId =
     collection === "committees"
       ? manualTerm
@@ -154,7 +182,11 @@ export function LegislativeFields({
         required={required}
         defaultValue={String(row[name] || "")}
         onChange={
-          type === "date" ? (e) => setRecordDate(e.target.value) : undefined
+          type === "date"
+            ? (e) => setRecordDate(e.target.value)
+            : name === "year"
+              ? (e) => setArchiveYear(e.target.value)
+              : undefined
         }
       />
     </label>
@@ -331,6 +363,36 @@ export function LegislativeFields({
             </p>
           )}
         {input("year", "Year", "number")}
+        <label>
+          Archive PDF filename (optional)
+          <input
+            aria-label="Archive PDF filename"
+            aria-describedby={archiveHelpId}
+            name="archive_filename"
+            maxLength={180}
+            value={archiveFilename}
+            onChange={(event) => setArchiveFilename(event.target.value)}
+            placeholder={
+              collection === "resolutions" ? "RN2322026.pdf" : "ON1292026.pdf"
+            }
+          />
+          <span id={archiveHelpId} className="staff-note">
+            Enter the filename including .pdf. The document type and year set
+            its folders automatically. Leave blank to use the uploaded PDF.
+            {archivePath && (
+              <>
+                <br />
+                Archive path: {archivePath}
+              </>
+            )}
+            {archiveError && (
+              <>
+                <br />
+                {archiveError}
+              </>
+            )}
+          </span>
+        </label>
         {select("committee_id", "Category", options.committees)}
         {body("summary")}
         {sessionControl}

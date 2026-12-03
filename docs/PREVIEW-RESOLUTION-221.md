@@ -1,5 +1,7 @@
 # Public PDF test for Resolution No. 221-2026
 
+For the newer shared-address, published-only `Resolution/YEAR/FILENAME.pdf` extension, follow [Published PDF archive: Preview rollout](PUBLISHED-PDF-ARCHIVE.md). The single-file procedure below describes the earlier working test.
+
 This procedure publishes **only the approved `RN2212026.pdf` copy** for a temporary Preview test. The Next.js override applies only to a published resolution numbered `221-2026`, approved `2026-10-19`, when `VERCEL_ENV=preview` and `ARCHIVE_TEST_PDF_URL` is a valid HTTPS PDF URL. Other records and normal attachment links retain their existing behavior. A missing or invalid variable keeps the normal attachment behavior. No Supabase edits or SQL migrations are required.
 
 The test branch is `preview/resolution-221-pdf-20261203`. Keep it separate from the project's production branch. Do not merge it, promote a deployment, change production variables, or run `vercel --prod` for this test.

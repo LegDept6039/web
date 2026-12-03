@@ -11,5 +11,6 @@ playwright-report/
 /refactor-home.py
 /tmp/
 /.pdf-tools/
+__pycache__/
 test-results-mobile/
 !.env.example

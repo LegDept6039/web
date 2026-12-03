@@ -110,10 +110,10 @@ export function DocumentDetail({
             <FileText size={24} aria-hidden="true" />
             <div>
               <h2 id="record-attachment-title">Document Attachment</h2>
-              {d.pdfUrl ? (
+              {d.pdfUrl || previewPdfUrl ? (
                 <a
                   className="text-link"
-                  href={d.pdfUrl}
+                  href={d.pdfUrl || previewPdfUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
