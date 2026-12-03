@@ -10,7 +10,7 @@ On December 3, 2026, an anonymous request to the supplied `liverpool-regime-gbp-
 
 Create a separate tunnel to the restricted server below. Leave the existing archive and Synology admin tunnels and their email protection unchanged. The instructions below do not expose `/mnt/archive` itself or alter its mount permissions.
 
-This workspace has no authenticated Vercel/GitHub deployment access. A Preview URL can only be provided after the tested branch is pushed/deployed through an authenticated account. The new anonymous PDF URL and the deployed resolution page must still be checked against the running Ubuntu VM.
+The tested preview branch was pushed to GitHub at commit `48cb483`. GitHub's authenticated commit-status API reports the Vercel deployment attempt **failed**. Its [Vercel deployment overview](https://vercel.com/legislativedept6039-2219/legislativedept6039/DFjxupzJYti96yqHqLjpPkhfdcjr) identifies deployment `dpl_DFjxupzJYti96yqHqLjpPkhfdcjr`. The status did not include a build failure reason, and build logs could not be retrieved here; do not infer a cause from the status alone. An authorized Vercel project member must inspect that deployment's build logs and update the Preview environment value. GitHub push access is available; authenticated Vercel environment/log access remains unavailable in this workspace. No successful Preview URL has been verified. The new anonymous PDF URL and the deployed resolution page must still be checked against the running Ubuntu VM.
 
 ## 1. Windows PowerShell: copy the one-file server into Ubuntu
 
@@ -21,7 +21,7 @@ Set-Location C:\Users\OJT\Desktop\web
 git branch --show-current
 ```
 
-The branch should be `preview/resolution-221-pdf-20261203`. The local file to transfer is `scripts\archive\serve-resolution-221.py`. If you use a different checkout, get the committed preview branch there first; keep the current checkout and unrelated changes intact. In a fresh directory after that branch has been pushed:
+The branch should be `preview/resolution-221-pdf-20261203`. The local file to transfer is `scripts\archive\serve-resolution-221.py`. If you use a different checkout, get the committed preview branch there first; keep the current checkout and unrelated changes intact. To obtain the already pushed branch in a fresh directory:
 
 ```powershell
 git clone --branch preview/resolution-221-pdf-20261203 --single-branch https://github.com/LegDept6039/web.git web-archive-preview
@@ -129,7 +129,7 @@ All three must return `404`. The only public file is the approved test PDF; anyo
 1. Open the **existing Vercel project connected to `LegDept6039/web`**. Confirm its Production Branch in Settings → Git, and confirm the preview branch differs from it.
 2. Open Settings → Environment Variables. Locate `ARCHIVE_TEST_PDF_URL` and edit its **Preview** value. Prefer a branch-specific Preview override for `preview/resolution-221-pdf-20261203` so other previews retain their settings.
 3. Paste the complete new HTTPS URL ending in `/RN2212026.pdf`. Do not use a Synology admin URL, a folder URL, HTML login page, or `NEXT_PUBLIC_` variable. Leave Production and Development selections/values unchanged. If the existing variable applies to multiple environments, create a Preview/branch-specific value instead of modifying their shared value.
-4. Save. Push the tested commit on `preview/resolution-221-pdf-20261203` through your authenticated Git client, or use the existing branch's Preview deployment **Redeploy** action after its code is available on GitHub. Confirm the selected deployment is **Preview**. Never choose Promote to Production.
+4. Save. The tested branch is already on GitHub. Inspect the failed deployment's build logs and resolve the reported error, then use this branch's Preview deployment **Redeploy** action. Confirm the selected deployment is **Preview**. Never choose Promote to Production.
 5. Open the new Preview deployment URL from its deployment details. An environment-variable edit affects new deployments, not an already built deployment. Branch-specific values override the common Preview value. [Vercel environment-variable documentation](https://vercel.com/docs/environment-variables).
 
 If Vercel's own Deployment Protection prompts for a Vercel login before any page loads, that is separate from Cloudflare and the site's staff login. For anonymous Preview-page testing, an authorized project administrator must allow public access to **this Preview** using the plan's available controls. Do not disable production protection or staff authentication. Until that is resolved, the direct PDF can still be verified anonymously, but the Preview page cannot be called publicly verified.
