@@ -299,6 +299,7 @@ test("fresh public requests reflect correction, publication, and unpublication",
         "archive-resolution-118": {
           title: "Corrected public resolution title",
           summary: "Corrected verified full resolution text.",
+          pdf_url: null,
         },
         "archive-draft": { published: true },
       },
@@ -311,6 +312,13 @@ test("fresh public requests reflect correction, publication, and unpublication",
   await expect(page.locator(".record-body")).toContainText(
     "Corrected verified full resolution text.",
   );
+  await expect(page.locator(".record-attachment")).toContainText(
+    "The official PDF has not been supplied.",
+  );
+  await expect(
+    page.getByRole("link", { name: "View PDF document" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".record-pdf-preview")).toHaveCount(0);
   await page.goto(`${archive}?term=${currentTerm}&q=Corrected`);
   await expect(page.locator(".legislative-table tbody tr")).toHaveCount(1);
   await expect(page.locator(".legislative-table")).toContainText(
