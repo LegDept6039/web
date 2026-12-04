@@ -17,10 +17,12 @@ export function LegislativeFields({
   collection,
   row,
   options,
+  archiveUploadsEnabled = false,
 }: {
   collection: Collection;
   row: Record<string, unknown>;
   options: LegislativeOptions;
+  archiveUploadsEnabled?: boolean;
 }) {
   const [documentType, setDocumentType] = useState(
     String(row.document_type || ""),
@@ -363,36 +365,38 @@ export function LegislativeFields({
             </p>
           )}
         {input("year", "Year", "number")}
-        <label>
-          Archive PDF filename (optional)
-          <input
-            aria-label="Archive PDF filename"
-            aria-describedby={archiveHelpId}
-            name="archive_filename"
-            maxLength={180}
-            value={archiveFilename}
-            onChange={(event) => setArchiveFilename(event.target.value)}
-            placeholder={
-              collection === "resolutions" ? "RN2322026.pdf" : "ON1292026.pdf"
-            }
-          />
-          <span id={archiveHelpId} className="staff-note">
-            Enter the filename including .pdf. The document type and year set
-            its folders automatically. Leave blank to use the uploaded PDF.
-            {archivePath && (
-              <>
-                <br />
-                Archive path: {archivePath}
-              </>
-            )}
-            {archiveError && (
-              <>
-                <br />
-                {archiveError}
-              </>
-            )}
-          </span>
-        </label>
+        {!archiveUploadsEnabled && (
+          <label>
+            Archive PDF filename (optional)
+            <input
+              aria-label="Archive PDF filename"
+              aria-describedby={archiveHelpId}
+              name="archive_filename"
+              maxLength={180}
+              value={archiveFilename}
+              onChange={(event) => setArchiveFilename(event.target.value)}
+              placeholder={
+                collection === "resolutions" ? "RN2322026.pdf" : "ON1292026.pdf"
+              }
+            />
+            <span id={archiveHelpId} className="staff-note">
+              Enter the filename including .pdf. The document type and year set
+              its folders automatically. Leave blank to use the uploaded PDF.
+              {archivePath && (
+                <>
+                  <br />
+                  Archive path: {archivePath}
+                </>
+              )}
+              {archiveError && (
+                <>
+                  <br />
+                  {archiveError}
+                </>
+              )}
+            </span>
+          </label>
+        )}
         {select("committee_id", "Category", options.committees)}
         {body("summary")}
         {sessionControl}

@@ -1,5 +1,7 @@
 # Published PDF archive: Preview rollout
 
+> The automatic picker-based upload extension is documented in [SYNOLOGY-PDF-UPLOADS.md](SYNOLOGY-PDF-UPLOADS.md). With its separate writer configured, staff no longer enter a PDF filename. The extension also permits a configured Production reader after verification. The instructions and status below describe the earlier filename-only Preview rollout.
+
 Records store paths such as `Resolution/2026/RN2212026.pdf`. Staff enter only the PDF filename; the server derives the singular `Resolution` or `Ordinance` folder and record year. One server-only `ARCHIVE_BASE_URL` supplies the shared HTTPS origin. Changing it and redeploying Preview updates every archive link without rewriting records.
 
 Existing uploaded PDF URLs remain intact and their links remain visible. Initially the archive viewer and publication endpoint are enabled only for `VERCEL_ENV=preview`, even if the base variable is set in Production. The previous single-file 221 fallback applies while the archive binding or base configuration is absent/invalid. A configured archive URL takes priority; there is no automatic health fallback for a `404` or `503` from the PC. Verify both new paths before removing the old variable.

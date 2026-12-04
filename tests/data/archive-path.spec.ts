@@ -125,15 +125,17 @@ test("changing only the base moves public links while keeping the canonical path
   expect(parseArchivePath(path)?.path).toBe(path);
 });
 
-test("Preview links fail closed outside Preview, across type/year, or with unsafe bases", () => {
+test("configured Production and Preview links fail closed across type/year or with unsafe bases", () => {
   const path = "Resolution/2026/RN2212026.pdf";
-  for (const VERCEL_ENV of [
-    undefined,
-    "",
-    "production",
-    "development",
-    "Preview",
-  ])
+  expect(
+    archivePdfUrl(path, "resolutions", 2026, {
+      ...preview,
+      VERCEL_ENV: "production",
+    }),
+  ).toBe(
+    "https://archive.example.test/published/Resolution/2026/RN2212026.pdf",
+  );
+  for (const VERCEL_ENV of [undefined, "", "development", "Preview"])
     expect(
       archivePdfUrl(path, "resolutions", 2026, { ...preview, VERCEL_ENV }),
     ).toBeUndefined();

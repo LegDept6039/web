@@ -247,7 +247,7 @@ test("anonymous lookup is published-only and the same stored path follows a chan
   await expect(page.locator(".record-detail")).toHaveCount(0);
 });
 
-test("production stays on legacy attachments and lookup failures do not return cached publication", async ({
+test("configured production reads published archive PDFs while retaining legacy links and failing closed on lookup errors", async ({
   page,
   request,
 }, info) => {
@@ -257,16 +257,29 @@ test("production stays on legacy attachments and lookup failures do not return c
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Resolution No. 232-2026",
   );
-  await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
+  const expected = `https://test-archive.example.test/office-public/${canonical}`;
+  await expect(page.locator(".record-pdf-preview iframe")).toHaveAttribute(
+    "src",
+    expected,
+  );
+  await expect(
+    page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
+  ).toHaveAttribute("href", expected);
   await expect(
     page.getByRole("link", { name: "View PDF document", exact: true }),
   ).toHaveAttribute("href", "https://legacy.example.test/resolution.pdf");
-  expect(
-    (await request.get(`http://127.0.0.1:3063${lookup(canonical)}`)).status(),
-  ).toBe(404);
+  const productionLookup = await request.get(
+    `http://127.0.0.1:3063${lookup(canonical)}`,
+  );
+  expect(productionLookup.status()).toBe(200);
+  expect(productionLookup.headers()["cache-control"]).toContain("no-store");
+  expect(await productionLookup.json()).toEqual({
+    published: true,
+    path: canonical,
+  });
   await noOverflow(page);
   await page.screenshot({
-    path: info.outputPath("production-archive-disabled.png"),
+    path: info.outputPath("production-archive-enabled.png"),
     fullPage: true,
   });
   expect((await request.get(lookup(canonical))).status()).toBe(200);
@@ -274,4 +287,9 @@ test("production stays on legacy attachments and lookup failures do not return c
   const failure = await request.get(lookup(canonical));
   expect(failure.status()).toBe(503);
   expect(failure.headers()["cache-control"]).toContain("no-store");
+  const productionFailure = await request.get(
+    `http://127.0.0.1:3063${lookup(canonical)}`,
+  );
+  expect(productionFailure.status()).toBe(503);
+  expect(productionFailure.headers()["cache-control"]).toContain("no-store");
 });

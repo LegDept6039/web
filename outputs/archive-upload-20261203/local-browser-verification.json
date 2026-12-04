@@ -1,0 +1,63 @@
+{
+  "checkedAt": "2026-12-04T00:07:42.388Z",
+  "environment": "Local production build only; isolated Supabase and archive-writer fixtures, sample PDFs; no live database records or Synology files changed.",
+  "buildId": "-3yWUxCLNGO6_gbRGyrgX",
+  "newArchiveSuite": {
+    "uniqueScenariosAcrossDesktopAndMobile": 18,
+    "finalRun": {
+      "passed": 17,
+      "failed": 1,
+      "failure": "Desktop ordinance navigation was interrupted by overnight machine suspension/stale fixture session before reaching the editor."
+    },
+    "freshServerFocusedRetry": {
+      "passed": 2,
+      "exitCode": 0,
+      "durationSeconds": 54.7,
+      "scenarios": "Desktop and mobile ordinance upload naming."
+    },
+    "earlierFunctionalRun": {
+      "passed": 16,
+      "exitCode": 0,
+      "durationSeconds": 56.3,
+      "scope": "Before added uncertain-database-save coverage and final receipt hardening."
+    }
+  },
+  "legacyPublicArchiveSuite": {
+    "passed": 8,
+    "exitCode": 0,
+    "durationSeconds": 47.9
+  },
+  "verified": [
+    "Existing PDF picker previews Resolution/2026/RN2212026.pdf for scan.pdf and 221-2026.",
+    "Official leading zeros remain in derived filenames; document number and year each appear once in the CMS.",
+    "Ordinance/2026/ON0032026.pdf uses singular folder and correct prefix.",
+    "Published Resolution 232 links an existing PDF without uploading.",
+    "Explicit replacement consent is bound to exact destination and SHA revision, cleared when file or number changes.",
+    "Forged enabled browser controls cannot let a viewer inspect archive PDFs.",
+    "Stage failure, activation failure and an explicit database conflict preserve previous PDF bytes, stored attachment path and legacy link.",
+    "An unconfirmed database save keeps its pending transaction and previous backup, reports recovery UUID, and does not guess rollback/finalize.",
+    "Legacy absolute PDF links remain; configured production-mode public reader uses published-only live no-store checks; drafts/unpublishing/backend failures deny."
+  ],
+  "visualChecks": [
+    {
+      "name": "desktop",
+      "pageErrors": [],
+      "horizontalOverflow": false,
+      "buttonColor": "rgb(16, 41, 67)"
+    },
+    {
+      "name": "mobile",
+      "pageErrors": [],
+      "horizontalOverflow": false,
+      "buttonColor": "rgb(16, 41, 67)"
+    }
+  ],
+  "screenshots": [
+    "local-desktop-archive-picker.png",
+    "local-mobile-archive-picker.png"
+  ],
+  "limitations": [
+    "Writer, database and public PDF transport are fixtures; these results do not verify the actual Synology mount, tunnel or hosted deployments.",
+    "Live rollout requires configuring the spare PC writer and reader plus server-only Vercel environment values."
+  ]
+}

@@ -145,7 +145,20 @@ export function parseLegislative(
         throw new Error("Year must match the document date.");
       if (row.author_id && row.author_id === row.co_author_id)
         throw new Error("Author and co-author must be different officials.");
-      if (form.has("archive_filename")) {
+      if (form.has("archive_operation")) {
+        // The Save action resolves new destinations after staff/RLS checks.
+        // A keep operation never silently renames an existing attachment.
+        row.archive_path = existing?.archive_path || null;
+        const saved = parseArchivePath(row.archive_path);
+        if (
+          saved &&
+          saved.year !== row.year &&
+          form.get("archive_operation") === "keep"
+        )
+          throw new Error(
+            "Select or link the PDF for the corrected year before saving.",
+          );
+      } else if (form.has("archive_filename")) {
         const filename = String(form.get("archive_filename") || "");
         row.archive_path = filename
           ? archiveDocumentPath(collection, Number(row.year), filename)

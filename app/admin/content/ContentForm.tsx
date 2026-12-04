@@ -32,6 +32,7 @@ import type { BarangayNewsOption } from "@/lib/barangays/news";
 import { definitions, type Collection } from "@/lib/content/schema";
 import { label } from "@/lib/admin/content";
 import { saveContent, deleteContent } from "./actions";
+import { inspectArchivePdf } from "./archive-actions";
 const RichTextEditor = dynamic(
   () => import("@/components/admin/RichTextEditor"),
   { ssr: false },
@@ -46,6 +47,7 @@ export function ContentForm({
   scope = "executive",
   legislativeOptions = emptyOptions,
   barangayOptions = [],
+  archiveUploadsEnabled = false,
 }: {
   legislativeOptions?: LegislativeOptions;
   barangayOptions?: BarangayNewsOption[];
@@ -56,6 +58,7 @@ export function ContentForm({
   canDelete?: boolean;
   superadmin?: boolean;
   scope?: "legislative" | "executive";
+  archiveUploadsEnabled?: boolean;
 }) {
   // React resets native file inputs after an action, including validation errors.
   // Keep the selected bytes with the preview so a retry cannot silently omit them.
@@ -85,6 +88,16 @@ export function ContentForm({
   );
   const rich = useRef(initialRich);
   const selectedFiles = useRef<Record<string, File>>({});
+  const [documentNumber, setDocumentNumber] = useState(
+    String(row.number || ""),
+  );
+  const [documentYear, setDocumentYear] = useState(String(row.year || ""));
+  const archiveCollection =
+    archiveUploadsEnabled &&
+    scope === "legislative" &&
+    (collection === "ordinances" || collection === "resolutions")
+      ? collection
+      : undefined;
   const galleryFiles = useRef<File[]>([]);
   const [uploadStatus, setUploadStatus] = useState("");
   const [error, action, pending] = useActionState(
@@ -284,7 +297,8 @@ export function ContentForm({
         className={`staff-form staff-card${collection === "departments" ? " department-edit-form" : legislativeOfficial ? " profile-edit-form" : ""}`}
         action={action}
         onReset={
-          ["contacts", "services"].includes(collection)
+          ["contacts", "services"].includes(collection) ||
+          (scope === "legislative" && isDocumentCollection(collection))
             ? (event) => event.preventDefault()
             : undefined
         }
@@ -292,6 +306,10 @@ export function ContentForm({
           const input = event.target;
           if (input instanceof HTMLSelectElement && input.name === "office_id")
             setSelectedOffice(input.value);
+          if (input instanceof HTMLInputElement && input.name === "number")
+            setDocumentNumber(input.value);
+          if (input instanceof HTMLInputElement && input.name === "year")
+            setDocumentYear(input.value);
           if (input instanceof HTMLInputElement && input.type === "file") {
             const file = input.files?.[0];
             if (file) selectedFiles.current[input.name] = file;
@@ -531,6 +549,7 @@ export function ContentForm({
               collection={collection}
               row={row}
               options={legislativeOptions}
+              archiveUploadsEnabled={Boolean(archiveCollection)}
             />
           )}
           {legislative && isDocumentCollection(collection) && (
@@ -538,6 +557,31 @@ export function ContentForm({
               url={String(
                 row[collection === "documents" ? "file_url" : "pdf_url"] || "",
               )}
+              onFileChange={(file) => {
+                if (file) selectedFiles.current.document_pdf = file;
+                else delete selectedFiles.current.document_pdf;
+              }}
+              archive={
+                archiveCollection
+                  ? {
+                      collection: archiveCollection,
+                      number: documentNumber,
+                      year: documentYear,
+                      currentPath: String(row.archive_path || ""),
+                      inspect: async () => {
+                        const form = new FormData();
+                        form.set("collection", archiveCollection);
+                        form.set("content_scope", "legislative");
+                        form.set("original", original);
+                        form.set("updated_at", String(row.updated_at || ""));
+                        form.set("office_id", selectedOffice);
+                        form.set("number", documentNumber);
+                        form.set("year", documentYear);
+                        return inspectArchivePdf(form);
+                      },
+                    }
+                  : undefined
+              }
             />
           )}
           {collection === "contacts" && <DepartmentContactFields row={row} />}

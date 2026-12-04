@@ -150,6 +150,20 @@ class PublishedArchiveTests(unittest.TestCase):
         self.assertEqual(int(headers["Content-Length"]), len(self.payload))
         self.assertEqual(len(PublicationStub.requests), 1)
 
+    def test_pending_save_marker_blocks_public_get_head_and_range(self):
+        marker = self.pdf_path.with_name("." + self.pdf_path.name + ".upload-pending")
+        marker.write_text('{"uploadId":"local-test"}', encoding="utf-8")
+        try:
+            for method, request_headers in (("GET", {}), ("HEAD", {}), ("GET", {"Range": "bytes=0-4"})):
+                status, headers, body = self.request(method=method, headers=request_headers)
+                self.assertEqual((status, body), (503, b""))
+                self.assertEqual(headers["Cache-Control"], "no-store")
+                self.assertEqual(headers["Retry-After"], "5")
+            self.assertEqual(PublicationStub.requests, [])
+        finally:
+            marker.unlink()
+        self.assertEqual(self.request()[0], 200)
+
     def test_head_range_checks_publication_and_reports_the_selected_length(self):
         status, headers, body = self.request(method="HEAD", headers={"Range": "bytes=0-4"})
         self.assertEqual((status, body), (206, b""))

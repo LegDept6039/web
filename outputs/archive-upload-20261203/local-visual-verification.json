@@ -1,0 +1,17 @@
+{
+  "measurement": "Local production build with isolated Supabase and archive service fixtures; no live records or Synology writes",
+  "results": [
+    {
+      "name": "desktop",
+      "pageErrors": [],
+      "horizontalOverflow": false,
+      "buttonColor": "rgb(16, 41, 67)"
+    },
+    {
+      "name": "mobile",
+      "pageErrors": [],
+      "horizontalOverflow": false,
+      "buttonColor": "rgb(16, 41, 67)"
+    }
+  ]
+}

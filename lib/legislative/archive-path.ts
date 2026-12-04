@@ -76,11 +76,37 @@ export function archiveFilename(value: unknown): string {
   return parseArchivePath(value)?.filename || "";
 }
 
-/** The initial rollout is limited to Vercel Preview, including its public gate. */
+/** Preserve official leading zeros; remove only the matching terminal year. */
+export function expectedArchiveDocumentPath(
+  collection: ArchiveDocumentCollection,
+  year: number,
+  documentNumber: string,
+): string {
+  if (containsControl(documentNumber))
+    throw new Error("Check the document number before attaching a PDF.");
+  let number = documentNumber
+    .trim()
+    .replace(/^(?:Resolution|Ordinance)\s+(?:No\.?\s*)?/i, "");
+  const suffix = number.match(/-([1-9][0-9]{3})$/);
+  if (suffix) {
+    if (Number(suffix[1]) !== year)
+      throw new Error("The year in the document number must match Year.");
+    number = number.slice(0, -suffix[0].length);
+  }
+  if (!/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(number) || number.length > 80)
+    throw new Error(
+      "The PDF destination needs a document number using letters, digits and single dashes. Keep any official leading zeros.",
+    );
+  const prefix = collection === "resolutions" ? "RN" : "ON";
+  return archiveDocumentPath(collection, year, `${prefix}${number}${year}.pdf`);
+}
+
+/** A shared origin enables the public archive in the configured deployment. */
 export function archiveBaseUrl(
   environment: ArchiveEnvironment,
 ): URL | undefined {
-  if (environment.VERCEL_ENV !== "preview") return undefined;
+  if (!["preview", "production"].includes(environment.VERCEL_ENV || ""))
+    return undefined;
   const source = environment.ARCHIVE_BASE_URL?.trim();
   if (
     !source ||
