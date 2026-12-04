@@ -22,6 +22,7 @@ import { definitions } from "@/lib/content/schema";
 import { isBarangayAffairsOffice } from "@/lib/barangays/permissions";
 import { validateNewsBarangay } from "@/lib/barangays/news";
 import { departmentHeadPhotoVisibility } from "@/lib/admin/department-photo-visibility";
+import { archiveCollectionForRecord } from "@/lib/legislative/archive-path";
 import { archiveUploadConfig } from "@/lib/legislative/archive-upload-config";
 import {
   archiveAttachmentOperation,
@@ -143,6 +144,9 @@ export async function saveContent(
     if (
       result.error ||
       !existing ||
+      (scope === "legislative" &&
+        collection === "documents" &&
+        existing.deleted_at != null) ||
       !contentAllowed(context, collection, existing, "write")
     )
       return "This record is unavailable or you do not have editing access.";
@@ -215,10 +219,15 @@ export async function saveContent(
   try {
     const archiveDocument =
       scope === "legislative" &&
-      (collection === "resolutions" || collection === "ordinances");
+      Boolean(
+        archiveCollectionForRecord(
+          collection,
+          existing?.document_type || form.get("document_type"),
+        ),
+      );
     if (archiveDocument && archiveUploadConfig(process.env)) {
       // Old form clients may still submit a filename. New bindings always use
-      // the trusted type, number and year plus the authenticated file check.
+      // the trusted type/date or number/year plus the authenticated file check.
       form.delete("archive_filename");
       if (!form.has("archive_operation"))
         form.set(
@@ -491,7 +500,7 @@ export async function saveContent(
       existing?.[column] || (collection === "documents" ? "" : null);
     const stagedPath = String(form.get("document_upload_path") || "");
     if (
-      (collection === "resolutions" || collection === "ordinances") &&
+      archiveCollectionForRecord(collection, row.document_type) &&
       form.has("archive_operation")
     ) {
       if (!office) return "Choose a Legislative office.";
@@ -591,6 +600,12 @@ export async function saveContent(
     return result.error.message;
   if (result.error?.code === "23505" && collection === "committees")
     return "This master committee already has a composition for that term. Open the existing record from Committees.";
+  if (
+    result.error?.code === "23505" &&
+    collection === "documents" &&
+    archivePdf
+  )
+    return "This date-based archive PDF was just linked to another record. Your previous attachment has been kept; edit the existing record instead.";
   if (result.error)
     return (
       saveError(result.error.code) ||

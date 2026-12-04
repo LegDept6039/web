@@ -1,7 +1,11 @@
 import type { Collection } from "@/lib/content/schema";
 import { publicationPosition } from "@/lib/admin/publication";
 import { documentApprovalMode } from "./approval";
-import { archiveDocumentPath, parseArchivePath } from "./archive-path";
+import {
+  archiveCollectionForRecord,
+  archiveDocumentPath,
+  parseArchivePath,
+} from "./archive-path";
 import {
   COMMITTEE_DESCRIPTION_MAX_LENGTH,
   isDocumentCollection,
@@ -199,6 +203,31 @@ export function parseLegislative(
         session_id:
           type === "executive-order" ? null : text("session_id", false) || null,
       });
+      const archiveKind = archiveCollectionForRecord(collection, type);
+      if (
+        archiveKind &&
+        (form.has("archive_operation") || existing?.archive_path)
+      ) {
+        row.archive_path = existing?.archive_path || null;
+        if (
+          row.archive_path &&
+          String(form.get("archive_operation") || "keep") === "keep"
+        ) {
+          const saved = parseArchivePath(row.archive_path);
+          if (
+            !saved ||
+            saved.collection !== archiveKind ||
+            saved.year !== Number(String(row.date).slice(0, 4))
+          )
+            throw new Error(
+              "Review the saved archive PDF filename before saving.",
+            );
+          if (row.date !== existing?.date)
+            throw new Error(
+              "Select or link the PDF for the corrected date before saving.",
+            );
+        }
+      }
       if (!existing) Object.assign(row, { category_id: null, file_url: "" });
     }
   }

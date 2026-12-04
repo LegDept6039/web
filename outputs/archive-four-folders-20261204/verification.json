@@ -1,0 +1,90 @@
+{
+  "checkedAtUtc": "2026-12-04T04:20:38Z",
+  "scope": "Local four-folder extension; no live deployment, NAS writes or hosted data changes",
+  "branch": "preview/resolution-221-pdf-20261203",
+  "folders": ["Resolution", "Ordinance", "Minutes", "Agenda"],
+  "confirmedNamingExamples": {
+    "resolution": "Resolution/2026/RN2212026.pdf",
+    "ordinance": "Ordinance/2026/ON0032026.pdf",
+    "minutes": "Minutes/2026/MINUTE19102026.pdf",
+    "agenda": "Agenda/2026/AGENDA19102026.pdf"
+  },
+  "build": {
+    "command": "npm.cmd run build",
+    "transport": "Opt-in local archive fixture with fixture Supabase configuration",
+    "result": "passed",
+    "buildId": "lendj9dPg2rw4dAG44ogl"
+  },
+  "typecheck": "passed",
+  "eslint": "passed",
+  "dataTests": {
+    "passed": 45,
+    "files": [
+      "tests/data/archive-path.spec.ts",
+      "tests/data/archive-upload.spec.ts",
+      "tests/data/document-archive-paths.spec.ts",
+      "tests/data/municipal-document-archive-paths.spec.ts",
+      "tests/data/session-records.spec.ts",
+      "tests/data/municipal-archive-validation.spec.ts"
+    ]
+  },
+  "pythonArchiveTests": { "passed": 63, "liveFilesUsed": false },
+  "cmsBrowserTests": {
+    "profiles": ["desktop Chrome", "mobile Chrome emulating iPhone 13"],
+    "uniqueCasesPassed": 34,
+    "initialRun": {
+      "passed": 32,
+      "failed": 2,
+      "cause": "Minutes test incorrectly compared the full selected sample with different canned PDF bytes returned by the mocked staging download",
+      "artifacts": "test-results/archive-upload",
+      "cleanup": "The completed suite waited on its local server; only the verified owned Next server was stopped, then the runner exited with its two assertion failures"
+    },
+    "correctedFocusedRun": {
+      "passed": 2,
+      "exitCode": 0,
+      "change": "Require a changed PDF revision, exact canonical PUT destination, finalization and no pending transaction",
+      "artifacts": "test-results/archive-upload-minutes-retry"
+    }
+  },
+  "publicBrowserTests": {
+    "uniqueCasesPassed": 8,
+    "initialRun": {
+      "passed": 4,
+      "failed": 4,
+      "cause": "Viewer-title assertion used the display heading's Title Case rather than the original record title used by the iframe",
+      "artifacts": "test-results/archive-public"
+    },
+    "correctedFocusedRun": {
+      "passed": 4,
+      "exitCode": 0,
+      "change": "Assert exact original fixture record titles; no application change",
+      "artifacts": "test-results/archive-public-viewer-retry"
+    },
+    "coverage": [
+      "Anonymous Agenda and Minutes detail pages with embedded PDF, visible new-tab link and unchanged legacy attachment link",
+      "Session Agenda and Minutes archive links alongside old PDF links",
+      "Missing binding fallback and unpublished, deleted, wrong-type, wrong-year and Executive-scope denial"
+    ]
+  },
+  "visualReview": {
+    "desktopMinutes": "Sample PDF renders in the reused viewer and the new-tab and legacy links remain visible",
+    "mobileAgenda": "Layout fits the viewport; the native embedded viewer shows only part of the sample PDF in the captured screenshot, so the visible new-tab fallback remains necessary",
+    "mobileExistingPicker": "Existing resolution picker, destination and Save button fit the viewport",
+    "physicalPhoneTested": false,
+    "actualNewSynologyDocumentsTested": false
+  },
+  "migration": {
+    "file": "supabase/migrations/202612040041_municipal_document_archive_paths.sql",
+    "hostedApplied": false,
+    "requiredBeforeDeploy": true,
+    "effects": "Nullable municipal_documents.archive_path with type/year/path validation and unique nondeleted bindings; existing URLs, rows, RLS and triggers preserved"
+  },
+  "rolloutPending": [
+    "Narrow the uploader root rule and grant scoped Read & Write in all four archive trees; inspect Advanced Share Permissions",
+    "Separate restricted writer mount and private service setup, plus cross-mount durability and pending-marker checks",
+    "Apply migration 041 manually before deploying the extension",
+    "Update the Ubuntu reader and writer to the reviewed four-folder release",
+    "Configure the distinct authenticated writer origin/token in Preview and verify real CMS saves and PDFs",
+    "Production activation after the Preview and spare-PC checks"
+  ]
+}

@@ -59,6 +59,8 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
       uploads.clear();
       calls.length = 0;
       files.set("Resolution/2026/RN2322026.pdf", pdf("original 232 PDF"));
+      files.set("Minutes/2026/MINUTE19102026.pdf", pdf("original Minutes PDF"));
+      files.set("Agenda/2026/AGENDA19102026.pdf", pdf("original Agenda PDF"));
       for (const [path, label] of Object.entries(next.files || {})) {
         if (label === null) files.delete(path);
         else files.set(path, pdf(label));
@@ -147,19 +149,37 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
     if (
       next.databaseConflict &&
       url.hostname === "fixture.supabase.test" &&
-      ["/rest/v1/resolutions", "/rest/v1/ordinances"].includes(url.pathname) &&
+      [
+        "/rest/v1/resolutions",
+        "/rest/v1/ordinances",
+        "/rest/v1/municipal_documents",
+      ].includes(url.pathname) &&
       method === "PATCH"
     )
       return response([]);
     if (
       next.databaseUnavailable &&
       url.hostname === "fixture.supabase.test" &&
-      ["/rest/v1/resolutions", "/rest/v1/ordinances"].includes(url.pathname) &&
+      [
+        "/rest/v1/resolutions",
+        "/rest/v1/ordinances",
+        "/rest/v1/municipal_documents",
+      ].includes(url.pathname) &&
       method === "PATCH"
     )
       return response(
         { message: "Fixture database connection lost after save" },
         503,
+      );
+    if (
+      next.databasePathCollision &&
+      url.hostname === "fixture.supabase.test" &&
+      url.pathname === "/rest/v1/municipal_documents" &&
+      method === "PATCH"
+    )
+      return response(
+        { code: "23505", message: "Fixture concurrent archive_path binding" },
+        409,
       );
     return previousFetch(input, init);
   };

@@ -1,0 +1,119 @@
+{
+  "checkedAt": "2026-12-04T03:02:01.543Z",
+  "mode": "Hosted Preview, actual published records and actual office PDF; anonymous contexts; no fixtures, interception, CMS writes or source changes.",
+  "pdfUrl": "https://sms-charm-clarity-forms.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+  "rawHarnessOutcome": "Both profiles were marked false because the additional popup MIME assertion saw a Chrome synthetic PDF-viewer response without a content-type header. Raw observations are retained unchanged; this summary records the visual checks separately.",
+  "profiles": [
+    {
+      "name": "desktop",
+      "initialCookieCount": 0,
+      "heading": "Resolution No. 221-2026",
+      "approved": "October 19, 2026",
+      "iframeSrc": "https://sms-charm-clarity-forms.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+      "iframePdfResponse": {
+        "status": 200,
+        "contentType": "application/pdf"
+      },
+      "anonymousIframeRequests": [
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "popupUrl": "https://sms-charm-clarity-forms.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+      "popupResponses": [
+        {
+          "status": 200
+        }
+      ],
+      "popupContentTypeExposed": false,
+      "anonymousPopupRequests": [
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "popupEmailInputs": 0,
+      "actualTwoPagePdfVisuallyReadableInNewTab": true,
+      "embeddedPdfVisuallyReadable": true,
+      "recordBodyReadable": true,
+      "noHorizontalOverflow": true,
+      "unrelated232": {
+        "url": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/0db434e9-2b0d-4b97-b366-9b9b208f019b?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D232-2026",
+        "heading": "Resolution No. 232-2026",
+        "approved": "November 9, 2026",
+        "previewCount": 0,
+        "attachmentHref": null,
+        "attachmentText": "Document Attachment\n\nThe official PDF has not been supplied. A verified document link will appear here when published by the municipality.",
+        "bodyReadable": true,
+        "noOverflow": true
+      },
+      "pageErrors": []
+    },
+    {
+      "name": "mobile",
+      "initialCookieCount": 0,
+      "heading": "Resolution No. 221-2026",
+      "approved": "October 19, 2026",
+      "iframeSrc": "https://sms-charm-clarity-forms.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+      "iframePdfResponse": {
+        "status": 200,
+        "contentType": "application/pdf"
+      },
+      "anonymousIframeRequests": [
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        },
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "popupUrl": "https://sms-charm-clarity-forms.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+      "popupResponses": [
+        {
+          "status": 200
+        }
+      ],
+      "popupContentTypeExposed": false,
+      "anonymousPopupRequests": [
+        {
+          "hasCookie": false,
+          "hasAuthorization": false
+        }
+      ],
+      "popupEmailInputs": 0,
+      "actualTwoPagePdfVisuallyReadableInNewTab": true,
+      "embeddedPdfVisuallyReadable": false,
+      "embeddedMobileLimitation": "Embedded frame is blank in the emulated mobile browser; the visible Open PDF in new tab link renders the real document.",
+      "recordBodyReadable": true,
+      "noHorizontalOverflow": true,
+      "unrelated232": {
+        "url": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/0db434e9-2b0d-4b97-b366-9b9b208f019b?returnTo=%2Flegislative%2Fresolutions%3Fterm%3D4a551127-9393-41b8-8b55-e42c88279751%26q%3D232-2026",
+        "heading": "Resolution No. 232-2026",
+        "approved": "November 9, 2026",
+        "previewCount": 0,
+        "attachmentHref": null,
+        "attachmentText": "Document Attachment\n\nThe official PDF has not been supplied. A verified document link will appear here when published by the municipality.",
+        "bodyReadable": true,
+        "noOverflow": true
+      },
+      "pageErrors": []
+    }
+  ],
+  "visualDocumentIdentity": "Both new-tab images show RN2212026.pdf, 2 pages, Resolution No. 221 series of 2026, session held October 19, 2026, author Hon. Lorenzo P. Ni?al and co-author Hon. Jesus M. Managaytay.",
+  "conclusion": "Resolution 221 can be read anonymously in the desktop embed and in new tabs on desktop/mobile emulation. Mobile inline rendering remains browser-dependent; use the existing new-tab link. Resolution 232 retains its usual missing-attachment behavior.",
+  "screenshots": [
+    "hosted-preview-target-desktop.png",
+    "hosted-preview-target-mobile.png",
+    "hosted-preview-pdf-new-tab-desktop.png",
+    "hosted-preview-pdf-new-tab-mobile.png",
+    "hosted-preview-unrelated-desktop.png",
+    "hosted-preview-unrelated-mobile.png"
+  ]
+}

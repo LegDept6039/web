@@ -203,6 +203,69 @@ test("writer protocol sends authenticated uncached requests and validates destin
   }
 });
 
+for (const collection of ["minutes", "agenda"] as const) {
+  test(`${collection} uploads retain their date destination throughout the transaction`, async () => {
+    const selectedPath = expectedArchiveDocumentPath(
+      collection,
+      2026,
+      "2026-10-19",
+    );
+    const otherPath = expectedArchiveDocumentPath(
+      collection === "minutes" ? "agenda" : "minutes",
+      2026,
+      "2026-10-19",
+    );
+    const calls: URL[] = [];
+    let returnedPath = selectedPath;
+    const fetcher: typeof fetch = async (url, init) => {
+      const selected = new URL(String(url));
+      calls.push(selected);
+      if (selected.pathname === "/v1/files")
+        return Response.json({
+          path: returnedPath,
+          exists: false,
+          revision: null,
+        });
+      const state = init?.method === "PUT"
+        ? "staged"
+        : selected.pathname.endsWith("/activate")
+          ? "active"
+          : "finalized";
+      return Response.json({ uploadId, path: returnedPath, revision, state });
+    };
+    const service = archiveService(config, fetcher);
+    expect(await service.inspect(selectedPath)).toEqual({
+      path: selectedPath,
+      exists: false,
+      revision: null,
+    });
+    const receipt = await service.stage(
+      uploadId,
+      selectedPath,
+      "absent",
+      new Uint8Array([37, 80, 68, 70, 45]),
+    );
+    await service.operation(uploadId, "activate", receipt);
+    await service.operation(uploadId, "finalize", receipt);
+    expect(calls[0].searchParams.get("path")).toBe(selectedPath);
+    expect(calls[1].searchParams.get("path")).toBe(selectedPath);
+    expect(calls[1].searchParams.get("expected")).toBe("absent");
+
+    // Minutes and Agenda on the same date are separate attachment bindings.
+    // An otherwise valid writer response must not substitute the other type.
+    returnedPath = otherPath;
+    await expect(service.inspect(selectedPath)).rejects.toBeInstanceOf(
+      ArchiveServiceError,
+    );
+    await expect(
+      service.stage(uploadId, selectedPath, "absent", new Uint8Array([37])),
+    ).rejects.toBeInstanceOf(ArchiveServiceError);
+    await expect(
+      service.operation(uploadId, "activate", receipt),
+    ).rejects.toBeInstanceOf(ArchiveServiceError);
+  });
+}
+
 test("file existence checks accept only an exact path and valid revision state", async () => {
   let payload: unknown = { path, exists: false, revision: null };
   const fetcher: typeof fetch = async () => Response.json(payload);

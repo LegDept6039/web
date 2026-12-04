@@ -161,6 +161,7 @@ export interface MunicipalDocument extends ContentRecord {
   description: string;
   date: string;
   fileUrl?: string;
+  archivePath?: string;
 }
 
 export interface DepartmentContact extends ContentRecord {

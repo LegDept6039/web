@@ -1,13 +1,15 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Collection } from "@/lib/content/schema";
 import { archiveUploadConfig } from "@/lib/legislative/archive-upload-config";
 import {
   archiveService,
   ArchiveServiceError,
 } from "@/lib/legislative/archive-upload-protocol";
 import {
+  archiveCollectionForRecord,
+  archiveRecordIdentity,
   expectedArchiveDocumentPath,
-  type ArchiveDocumentCollection,
 } from "@/lib/legislative/archive-path";
 import {
   documentPdfPrefix,
@@ -38,22 +40,54 @@ export function archiveAttachmentOperation(form: FormData) {
   return operation as "keep" | "link" | "upload";
 }
 
+/** A date-based Minutes/Agenda filename belongs to one live CMS record. */
+export async function checkArchiveDateBinding(
+  client: SupabaseClient,
+  kind: string,
+  path: string,
+  recordId?: string,
+) {
+  if (kind !== "minutes" && kind !== "agenda") return;
+  let query = client
+    .from("municipal_documents")
+    .select("id")
+    .eq("archive_path", path)
+    .is("deleted_at", null);
+  if (recordId) query = query.neq("id", recordId);
+  const { data, error } = await query.limit(1);
+  if (error)
+    throw new Error(
+      "Unable to check this date's archive binding. Your previous attachment has been kept.",
+    );
+  if (data?.length)
+    throw new Error(
+      "This date-based archive PDF belongs to another record. Edit the existing record instead of replacing or linking its PDF.",
+    );
+}
+
 /** Called only after live staff ownership, role, term and relation checks. */
 export async function prepareArchiveAttachment(
   client: SupabaseClient,
   userId: string,
   officeId: string,
-  collection: ArchiveDocumentCollection,
+  collection: Collection,
   row: Record<string, unknown>,
   form: FormData,
 ) {
   const operation = archiveAttachmentOperation(form);
   if (operation === "keep") return undefined;
+  const kind = archiveCollectionForRecord(collection, row.document_type);
+  if (!kind)
+    throw new Error(
+      "Archive PDFs are available for resolutions, ordinances, Minutes and Agenda.",
+    );
+  const identity = archiveRecordIdentity(kind, row);
   const path = expectedArchiveDocumentPath(
-    collection,
-    Number(row.year),
-    String(row.number),
+    kind,
+    identity.year,
+    identity.reference,
   );
+  await checkArchiveDateBinding(client, kind, path, String(row.id || ""));
   const service = configuredArchiveService();
   const current = await service.inspect(path);
   const checkedPath = String(form.get("archive_checked_path") || "");

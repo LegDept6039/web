@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCollection } from "@/lib/content/repository";
 import { PageHero } from "@/components/shared/ui";
+import { ArchivePdfViewer } from "@/components/legislative/ArchivePdfViewer";
+import { archiveDateYear, archivePdfUrl } from "@/lib/legislative/archive-path";
 export default async function Page({
   params,
 }: {
@@ -12,6 +14,14 @@ export default async function Page({
     await getCollection("documents", { id, content_scope: "legislative" })
   )[0];
   if (!d) notFound();
+  const year = archiveDateYear(d.date);
+  const archiveUrl =
+    year && (d.documentType === "agenda" || d.documentType === "minutes")
+      ? archivePdfUrl(d.archivePath, d.documentType, year, {
+          VERCEL_ENV: process.env.VERCEL_ENV,
+          ARCHIVE_BASE_URL: process.env.ARCHIVE_BASE_URL,
+        })
+      : undefined;
   const session = d.sessionId
     ? (
         await getCollection("sessions", {
@@ -41,6 +51,9 @@ export default async function Page({
             </p>
           )}
           <p className="whitespace-pre-wrap">{d.description}</p>
+          {archiveUrl && (
+            <ArchivePdfViewer url={archiveUrl} title={`${d.title} PDF`} />
+          )}
           {d.fileUrl && (
             <p>
               <a href={d.fileUrl} target="_blank" rel="noreferrer">

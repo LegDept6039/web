@@ -132,6 +132,64 @@ if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
         created ? id : undefined,
       );
     }
+    const session = snapshots.get("session");
+    for (const [id, type, additions] of [
+      [
+        "archive-minutes-221",
+        "minutes",
+        { archive_path: "Minutes/2026/MINUTE19102026.pdf" },
+      ],
+      [
+        "archive-agenda-221",
+        "agenda",
+        { archive_path: "Agenda/2026/AGENDA19102026.pdf" },
+      ],
+      [
+        "archive-private-minutes",
+        "minutes",
+        {
+          date: "2026-11-09",
+          session_id: "archive-session-232",
+          archive_path: "Minutes/2026/MINUTE09112026.pdf",
+          published: false,
+        },
+      ],
+      ["archive-executive-order", "executive-order", {}],
+      ["archive-minutes-collision", "minutes", {}],
+    ]) {
+      await fixtureRequest(
+        "municipal_documents",
+        created ? "PATCH" : "POST",
+        {
+          id,
+          title:
+            type === "agenda"
+              ? "Agenda for the 64th Regular Session"
+              : type === "minutes"
+                ? "Minutes of the 64th Regular Session"
+                : "Executive order archive exclusion",
+          office_id: session.office_id,
+          content_scope: "legislative",
+          term_id: session.term_id,
+          document_type: type,
+          date: "2026-10-19",
+          session_id: type === "executive-order" ? null : "archive-session-221",
+          description: "Published session document for isolated archive tests.",
+          archive_path: null,
+          file_url: `https://legacy.example.test/${type}.pdf`,
+          category_id: null,
+          published: true,
+          is_sample: false,
+          deleted_at: null,
+          sort_order: 1,
+          created_at: session.created_at,
+          updated_at: session.updated_at,
+          ...additions,
+          ...(next.records?.[id] || {}),
+        },
+        created ? id : undefined,
+      );
+    }
     created = true;
     generation = JSON.stringify(next);
   }
@@ -152,7 +210,9 @@ if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
     }
     if (
       next.lookupFailure &&
-      url.pathname === "/rest/v1/resolutions" &&
+      ["/rest/v1/resolutions", "/rest/v1/municipal_documents"].includes(
+        url.pathname,
+      ) &&
       url.searchParams.has("archive_path")
     )
       return new Response(

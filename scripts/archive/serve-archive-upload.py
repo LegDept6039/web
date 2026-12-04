@@ -8,7 +8,7 @@ Transaction data and retained backups live outside the served archive root.
 """
 
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +26,7 @@ import uuid
 MAX_PDF_BYTES = 10 * 1024 * 1024
 REVISION = re.compile(r"[0-9a-f]{64}\Z")
 NUMBER = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\Z")
+ARCHIVE_FOLDERS = ("Resolution", "Ordinance", "Minutes", "Agenda")
 PENDING = {"staged", "activating", "active", "rolling_back", "conflicted"}
 
 
@@ -39,11 +40,23 @@ def canonical_path(value):
     if not isinstance(value, str) or len(value) > 180:
         raise ArchiveError(400, "invalid_path", "Invalid generated archive path.")
     parts = value.split("/")
-    if len(parts) != 3 or parts[0] not in ("Resolution", "Ordinance"):
-        raise ArchiveError(400, "invalid_path", "Use Resolution or Ordinance and a four-digit year.")
+    if len(parts) != 3 or parts[0] not in ARCHIVE_FOLDERS:
+        raise ArchiveError(400, "invalid_path", "Use Resolution, Ordinance, Minutes or Agenda and a four-digit year.")
     folder, year, filename = parts
+    if re.fullmatch(r"[1-9][0-9]{3}", year) is None:
+        raise ArchiveError(400, "invalid_path", "Use a four-digit archive year.")
+    if folder in ("Minutes", "Agenda"):
+        prefix = "MINUTE" if folder == "Minutes" else "AGENDA"
+        matched = re.fullmatch(prefix + r"([0-9]{2})([0-9]{2})([1-9][0-9]{3})[.]pdf", filename)
+        if matched is None or matched[3] != year:
+            raise ArchiveError(400, "invalid_path", "The PDF filename must match its document type, date and archive year.")
+        try:
+            date(int(matched[3]), int(matched[2]), int(matched[1]))
+        except ValueError:
+            raise ArchiveError(400, "invalid_path", "The PDF filename must contain a real date in DDMMYYYY order.") from None
+        return value
     prefix = "RN" if folder == "Resolution" else "ON"
-    if re.fullmatch(r"[1-9][0-9]{3}", year) is None or not filename.startswith(prefix) or not filename.endswith(year + ".pdf"):
+    if not filename.startswith(prefix) or not filename.endswith(year + ".pdf"):
         raise ArchiveError(400, "invalid_path", "The generated PDF filename must match its document type and year.")
     number = filename[len(prefix):-(len(year) + 4)]
     if len(number) > 80 or NUMBER.fullmatch(number) is None:
@@ -206,21 +219,26 @@ class UploadStore:
 
     def destination(self, relative, create=False):
         canonical_path(relative)
-        current = self.root
-        parts = relative.split("/")
-        for part in parts[:-1]:
-            current = current / part
+        folder, year, filename = relative.split("/")
+        current = self.root / folder
+        # Type directories are provisioned by the archive operator. Never ask
+        # the upload account to create directories at the shared archive root.
+        if not current.exists() and not current.is_symlink():
+            raise ArchiveError(503, "archive_folder_unavailable", "The archive type folder is missing or unavailable. Ask the archive operator to restore its mount.")
+        if is_link(current) or not current.is_dir() or not current.resolve(strict=True).is_relative_to(self.root):
+            raise ArchiveError(400, "unsafe_path", "Archive symlinks and junctions are not supported.")
+        current = current / year
+        if not current.exists() and not current.is_symlink():
             if create:
                 try:
                     current.mkdir(mode=0o750)
                 except FileExistsError:
                     pass
-            if current.exists() or current.is_symlink():
-                if is_link(current) or not current.is_dir() or not current.resolve(strict=True).is_relative_to(self.root):
-                    raise ArchiveError(400, "unsafe_path", "Archive symlinks and junctions are not supported.")
-            elif not create:
-                return current / parts[-1] if part == parts[-2] else self.root.joinpath(*parts)
-        destination = current / parts[-1]
+            else:
+                return current / filename
+        if is_link(current) or not current.is_dir() or not current.resolve(strict=True).is_relative_to(self.root):
+            raise ArchiveError(400, "unsafe_path", "Archive symlinks and junctions are not supported.")
+        destination = current / filename
         if destination.exists() or destination.is_symlink():
             if is_link(destination) or not destination.is_file() or not destination.resolve(strict=True).is_relative_to(self.root):
                 raise ArchiveError(400, "unsafe_path", "The archive destination is not a regular file.")

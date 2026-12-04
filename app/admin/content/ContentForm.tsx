@@ -33,6 +33,7 @@ import { definitions, type Collection } from "@/lib/content/schema";
 import { label } from "@/lib/admin/content";
 import { saveContent, deleteContent } from "./actions";
 import { inspectArchivePdf } from "./archive-actions";
+import { archiveCollectionForRecord } from "@/lib/legislative/archive-path";
 const RichTextEditor = dynamic(
   () => import("@/components/admin/RichTextEditor"),
   { ssr: false },
@@ -92,11 +93,13 @@ export function ContentForm({
     String(row.number || ""),
   );
   const [documentYear, setDocumentYear] = useState(String(row.year || ""));
+  const [documentDate, setDocumentDate] = useState(String(row.date || ""));
+  const [archiveDocumentType, setArchiveDocumentType] = useState(
+    String(row.document_type || ""),
+  );
   const archiveCollection =
-    archiveUploadsEnabled &&
-    scope === "legislative" &&
-    (collection === "ordinances" || collection === "resolutions")
-      ? collection
+    archiveUploadsEnabled && scope === "legislative"
+      ? archiveCollectionForRecord(collection, archiveDocumentType)
       : undefined;
   const galleryFiles = useRef<File[]>([]);
   const [uploadStatus, setUploadStatus] = useState("");
@@ -310,6 +313,13 @@ export function ContentForm({
             setDocumentNumber(input.value);
           if (input instanceof HTMLInputElement && input.name === "year")
             setDocumentYear(input.value);
+          if (input instanceof HTMLInputElement && input.name === "date")
+            setDocumentDate(input.value);
+          if (
+            input instanceof HTMLSelectElement &&
+            input.name === "document_type"
+          )
+            setArchiveDocumentType(input.value);
           if (input instanceof HTMLInputElement && input.type === "file") {
             const file = input.files?.[0];
             if (file) selectedFiles.current[input.name] = file;
@@ -565,18 +575,26 @@ export function ContentForm({
                 archiveCollection
                   ? {
                       collection: archiveCollection,
-                      number: documentNumber,
-                      year: documentYear,
+                      reference:
+                        collection === "documents"
+                          ? documentDate
+                          : documentNumber,
+                      year:
+                        collection === "documents"
+                          ? documentDate.slice(0, 4)
+                          : documentYear,
                       currentPath: String(row.archive_path || ""),
                       inspect: async () => {
                         const form = new FormData();
-                        form.set("collection", archiveCollection);
+                        form.set("collection", collection);
                         form.set("content_scope", "legislative");
                         form.set("original", original);
                         form.set("updated_at", String(row.updated_at || ""));
                         form.set("office_id", selectedOffice);
                         form.set("number", documentNumber);
                         form.set("year", documentYear);
+                        form.set("date", documentDate);
+                        form.set("document_type", archiveDocumentType);
                         return inspectArchivePdf(form);
                       },
                     }

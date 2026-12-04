@@ -4,6 +4,10 @@ import {
   parseArchivePath,
   archiveFilename,
   archivePdfUrl,
+  archiveCollectionForRecord,
+  archiveRecordIdentity,
+  archiveDateYear,
+  expectedArchiveDocumentPath,
 } from "../../lib/legislative/archive-path";
 import { readPublishedArchiveAttachment } from "../../lib/legislative/archive-publication";
 import type { ContentFetch } from "../../lib/content/supabase";
@@ -39,6 +43,96 @@ test("canonical paths parse into a precise document type, year and basename", ()
     year: 2025,
     filename: "Annual budget.PDF",
   });
+  for (const [collection, folder, filename] of [
+    ["minutes", "Minutes", "MINUTE19102026.pdf"],
+    ["agenda", "Agenda", "AGENDA19102026.pdf"],
+  ] as const) {
+    expect(archiveDocumentPath(collection, 2026, filename)).toBe(
+      `${folder}/2026/${filename}`,
+    );
+    expect(parseArchivePath(`${folder}/2026/${filename}`)).toEqual({
+      collection,
+      year: 2026,
+      filename,
+      path: `${folder}/2026/${filename}`,
+    });
+    expect(
+      archivePdfUrl(`${folder}/2026/${filename}`, collection, 2026, preview),
+    ).toBe(`https://archive.example.test/published/${folder}/2026/${filename}`);
+  }
+});
+
+test("all four archive destinations use existing record identity fields", () => {
+  expect(archiveCollectionForRecord("resolutions")).toBe("resolutions");
+  expect(archiveCollectionForRecord("ordinances")).toBe("ordinances");
+  expect(archiveCollectionForRecord("documents", "minutes")).toBe("minutes");
+  expect(archiveCollectionForRecord("documents", "agenda")).toBe("agenda");
+  for (const type of [
+    "executive-order",
+    "transparency-report",
+    "resolution",
+    null,
+  ])
+    expect(archiveCollectionForRecord("documents", type)).toBeUndefined();
+  expect(archiveCollectionForRecord("news", "minutes")).toBeUndefined();
+  for (const [collection, row, expected] of [
+    [
+      "resolutions",
+      { year: 2026, number: "00221-2026" },
+      "Resolution/2026/RN002212026.pdf",
+    ],
+    [
+      "ordinances",
+      { year: 2026, number: "003-2026" },
+      "Ordinance/2026/ON0032026.pdf",
+    ],
+    [
+      "minutes",
+      { date: "2026-10-19", year: 1900, number: "forged" },
+      "Minutes/2026/MINUTE19102026.pdf",
+    ],
+    ["agenda", { date: "2026-01-09" }, "Agenda/2026/AGENDA09012026.pdf"],
+  ] as const) {
+    const identity = archiveRecordIdentity(collection, row);
+    expect(
+      expectedArchiveDocumentPath(
+        collection,
+        identity.year,
+        identity.reference,
+      ),
+    ).toBe(expected);
+  }
+});
+
+test("date-based names validate the real calendar date and its folder year", () => {
+  expect(expectedArchiveDocumentPath("minutes", 2024, "2024-02-29")).toBe(
+    "Minutes/2024/MINUTE29022024.pdf",
+  );
+  for (const date of [
+    "2026-02-29",
+    "2026-04-31",
+    "2026-00-19",
+    "2026-10-00",
+    "2026-10-32",
+    "2026-1-09",
+    "2026-01-9",
+    "2026-10-19T00:00:00Z",
+    "2026-10-19\n",
+    "../../secret",
+    "",
+  ]) {
+    expect(archiveDateYear(date), date).toBeUndefined();
+    for (const collection of ["minutes", "agenda"] as const)
+      expect(
+        () => expectedArchiveDocumentPath(collection, 2026, date),
+        date,
+      ).toThrow();
+  }
+  expect(archiveDateYear(null)).toBeUndefined();
+  expect(archiveDateYear("2026-10-19")).toBe(2026);
+  expect(() =>
+    expectedArchiveDocumentPath("agenda", 2025, "2026-10-19"),
+  ).toThrow();
 });
 
 test("unsafe or ambiguous filenames never become archive paths", () => {
@@ -327,4 +421,72 @@ test("unsafe paths and unavailable or malformed publication responses fail close
         async () => response,
       ),
     ).rejects.toThrow();
+});
+
+test("Minutes and Agenda publication uses exact published undeleted Legislative document rows", async () => {
+  const config = {
+    url: "https://fixture.supabase.test",
+    key: "sb_publishable_test",
+  };
+  for (const [type, path] of [
+    ["minutes", "Minutes/2026/MINUTE19102026.pdf"],
+    ["agenda", "Agenda/2026/AGENDA19102026.pdf"],
+  ] as const) {
+    const row = {
+      id: `published-${type}`,
+      archive_path: path,
+      document_type: type,
+      date: "2026-10-19",
+      deleted_at: null,
+      published: true,
+      content_scope: "legislative",
+    };
+    let current: unknown = row;
+    const calls: { url: URL; init: RequestInit }[] = [];
+    const request: ContentFetch = async (input, init) => {
+      calls.push({ url: new URL(input), init });
+      return Response.json([current]);
+    };
+    expect(await readPublishedArchiveAttachment(path, config, request)).toBe(
+      true,
+    );
+    for (const change of [
+      { published: false },
+      { deleted_at: "2026-12-04T00:00:00Z" },
+      { deleted_at: undefined },
+      { content_scope: "executive" },
+      { document_type: type === "minutes" ? "agenda" : "minutes" },
+      { document_type: "executive-order" },
+      { date: "2025-10-19" },
+      { date: "2026-02-30" },
+      { date: "2026-10-19T00:00:00Z" },
+      { archive_path: path.replace("2026/", "2025/") },
+    ]) {
+      current = { ...row, ...change };
+      expect(
+        await readPublishedArchiveAttachment(path, config, request),
+        JSON.stringify(change),
+      ).toBe(false);
+    }
+    for (const { url, init } of calls) {
+      expect(url.pathname).toBe("/rest/v1/municipal_documents");
+      expect(url.searchParams.get("archive_path")).toBe(`eq.${path}`);
+      expect(url.searchParams.get("document_type")).toBe(`eq.${type}`);
+      expect(url.searchParams.get("deleted_at")).toBe("is.null");
+      expect(url.searchParams.getAll("date")).toEqual([
+        "gte.2026-01-01",
+        "lte.2026-12-31",
+      ]);
+      expect(url.searchParams.has("year")).toBe(false);
+      expect(url.searchParams.get("published")).toBe("eq.true");
+      expect(url.searchParams.get("content_scope")).toBe("eq.legislative");
+      expect(url.searchParams.get("limit")).toBe("1");
+      expect(init.cache).toBe("no-store");
+      expect(init.redirect).toBe("error");
+      const headers = new Headers(init.headers);
+      expect(headers.get("apikey")).toBe(config.key);
+      expect(headers.has("authorization")).toBe(false);
+      expect(headers.has("cookie")).toBe(false);
+    }
+  }
 });

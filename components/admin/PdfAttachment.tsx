@@ -15,7 +15,7 @@ type ArchiveInspection = {
 
 type ArchiveAttachment = {
   collection: ArchiveDocumentCollection;
-  number: string;
+  reference: string;
   year: string;
   currentPath: string;
   inspect: () => Promise<ArchiveInspection>;
@@ -63,7 +63,9 @@ function ArchivePdfControls({
       <p className="staff-note">
         {selectedName
           ? `On Save record, ${selectedName} will be saved to Synology using this filename.`
-          : "The document type, number and year determine the filename. You can link a PDF already stored at this path."}
+          : archive.collection === "minutes" || archive.collection === "agenda"
+            ? "The document type and date determine the filename. You can link a PDF already stored at this path."
+            : "The document type, number and year determine the filename. You can link a PDF already stored at this path."}
       </p>
       <button
         type="button"
@@ -167,13 +169,13 @@ export function PdfAttachment({
       destination = expectedArchiveDocumentPath(
         archive.collection,
         Number(archive.year),
-        archive.number,
+        archive.reference,
       );
     } catch (error) {
       destinationError =
         error instanceof Error
           ? error.message
-          : "Enter a valid document number and year.";
+          : "Check the document date or number and year.";
     }
   }
   return (

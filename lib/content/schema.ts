@@ -338,6 +338,7 @@ export const definitions: { [K in Collection]: Definition<Collections[K]> } = {
       description: text("description"),
       date: date("date"),
       fileUrl: url("file_url", true),
+      archivePath: { ...text("archive_path"), optional: true },
       isSample: sample,
     },
   },

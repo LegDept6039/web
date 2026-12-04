@@ -1,8 +1,16 @@
 "use server";
 
 import { officeContext, contentAllowed, allowed } from "@/lib/offices/server";
-import { configuredArchiveService } from "@/lib/admin/archive-upload";
-import { expectedArchiveDocumentPath } from "@/lib/legislative/archive-path";
+import {
+  checkArchiveDateBinding,
+  configuredArchiveService,
+} from "@/lib/admin/archive-upload";
+import {
+  archiveCollectionForRecord,
+  archiveRecordIdentity,
+  expectedArchiveDocumentPath,
+} from "@/lib/legislative/archive-path";
+import { definitions } from "@/lib/content/schema";
 
 /** Private existence check. No writer credential or arbitrary path reaches the browser. */
 export async function inspectArchivePdf(form: FormData): Promise<{
@@ -21,26 +29,34 @@ export async function inspectArchivePdf(form: FormData): Promise<{
         "year",
         "number",
         "updated_at",
+        "date",
+        "document_type",
       ].some((key) => form.getAll(key).length > 1)
     )
       throw new Error("Check one PDF destination at a time.");
     const collection = form.get("collection");
-    if (collection !== "resolutions" && collection !== "ordinances")
+    if (
+      collection !== "resolutions" &&
+      collection !== "ordinances" &&
+      collection !== "documents"
+    )
       throw new Error(
-        "Archive PDFs are available for resolutions and ordinances.",
+        "Archive PDFs are available for resolutions, ordinances, Minutes and Agenda.",
       );
     if (form.get("content_scope") !== "legislative")
       throw new Error("Choose a Legislative record.");
     const original = String(form.get("original") || "");
+    let documentType = form.get("document_type");
     if (original) {
       const { data, error } = await context.client
-        .from(collection)
+        .from(definitions[collection].table)
         .select("*")
         .eq("id", original)
         .maybeSingle();
       if (
         error ||
         !data ||
+        data.deleted_at != null ||
         data.content_scope !== "legislative" ||
         data.published !== true ||
         !contentAllowed(context, collection, data, "write")
@@ -52,6 +68,13 @@ export async function inspectArchivePdf(form: FormData): Promise<{
         throw new Error(
           "This record changed. Reload it before checking the PDF.",
         );
+      if (
+        data.document_type &&
+        documentType &&
+        data.document_type !== documentType
+      )
+        throw new Error("An existing document type cannot be changed.");
+      documentType = data.document_type || documentType;
     } else {
       const office = context.offices.find(
         (item) =>
@@ -64,11 +87,22 @@ export async function inspectArchivePdf(form: FormData): Promise<{
           "You do not have editing access to this Legislative office.",
         );
     }
+    const kind = archiveCollectionForRecord(collection, documentType);
+    if (!kind)
+      throw new Error(
+        "Choose a resolution, ordinance, Minutes or Agenda record.",
+      );
+    const identity = archiveRecordIdentity(kind, {
+      year: form.get("year"),
+      number: form.get("number"),
+      date: form.get("date"),
+    });
     const path = expectedArchiveDocumentPath(
-      collection,
-      Number(form.get("year")),
-      String(form.get("number") || ""),
+      kind,
+      identity.year,
+      identity.reference,
     );
+    await checkArchiveDateBinding(context.client, kind, path, original);
     const state = await configuredArchiveService().inspect(path);
     return {
       path,

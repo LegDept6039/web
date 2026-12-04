@@ -29,6 +29,8 @@ class ArchiveUploadTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.root = Path(self.directory.name) / "archive"
         self.root.mkdir()
+        for folder in ARCHIVE.ARCHIVE_FOLDERS:
+            (self.root / folder).mkdir()
         self.state = Path(self.directory.name) / "private-state"
         self.server = None
         self.start_server()
@@ -91,7 +93,7 @@ class ArchiveUploadTests(unittest.TestCase):
                     self.assertEqual(status, 401)
                     self.assertEqual(payload["code"], "unauthorized")
                     self.assertEqual(response_headers["Cache-Control"], "no-store")
-        self.assertEqual(list(self.root.iterdir()), [])
+        self.assertTrue(all(not list((self.root / folder).iterdir()) for folder in ARCHIVE.ARCHIVE_FOLDERS))
 
     def test_existing_check_is_private_and_reports_exact_revision(self):
         self.assertEqual(self.check()[2], {"path": PATH, "exists": False, "revision": None})
@@ -131,6 +133,78 @@ class ArchiveUploadTests(unittest.TestCase):
                 self.assertEqual(self.operation(identifier, "activate")[0], 200)
                 self.assertEqual((self.root / path).read_bytes(), PDF)
                 self.assertEqual(self.operation(identifier, "finalize")[0], 200)
+
+    def test_minutes_and_agenda_use_confirmed_calendar_date_names(self):
+        paths = (
+            "Minutes/2026/MINUTE19102026.pdf",
+            "Agenda/2026/AGENDA19102026.pdf",
+            "Minutes/2024/MINUTE29022024.pdf",
+            "Agenda/2024/AGENDA29022024.pdf",
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual(self.check(path)[2], {"path": path, "exists": False, "revision": None})
+                identifier, (status, _, receipt) = self.stage(path=path)
+                self.assertEqual((status, receipt["path"]), (201, path))
+                self.assertEqual(self.operation(identifier, "activate")[0], 200)
+                self.assertEqual((self.root / path).read_bytes(), PDF)
+                self.assertEqual(self.check(path)[0], 409)
+                self.assertEqual(self.operation(identifier, "finalize")[0], 200)
+                self.assertEqual(self.check(path)[2]["revision"], hashlib.sha256(PDF).hexdigest())
+
+    def test_minutes_and_agenda_replacements_require_revision_and_rollback(self):
+        for path in ("Minutes/2026/MINUTE19102026.pdf", "Agenda/2026/AGENDA19102026.pdf"):
+            with self.subTest(path=path):
+                destination = self.write_existing(path=path)
+                self.assertEqual(self.stage(path=path)[1][0], 409)
+                identifier, (status, _, _) = self.stage(path=path, expected=self.check(path)[2]["revision"])
+                self.assertEqual(status, 201)
+                self.assertEqual(self.operation(identifier, "activate")[0], 200)
+                self.assertEqual(destination.read_bytes(), PDF)
+                self.assertEqual(self.operation(identifier, "rollback")[0], 200)
+                self.assertEqual(destination.read_bytes(), OLD_PDF)
+                self.assertFalse(destination.with_name("." + destination.name + ".upload-pending").exists())
+                self.assertEqual(self.check(path)[2]["revision"], hashlib.sha256(OLD_PDF).hexdigest())
+
+    def test_minutes_and_agenda_invalid_dates_years_or_conventions_are_rejected(self):
+        for path in (
+            "Minutes/2026/MINUTE19102025.pdf", "Agenda/2026/AGENDA19102025.pdf",
+            "Minutes/2026/MINUTE20261019.pdf", "Agenda/2026/AGENDA20261019.pdf",
+            "Minutes/2026/MINUTE29022026.pdf", "Agenda/2025/AGENDA29022025.pdf",
+            "Minutes/2026/MINUTE31042026.pdf", "Agenda/2026/AGENDA00012026.pdf",
+            "Minutes/2026/MINUTE19132026.pdf", "Agenda/2026/AGENDA19002026.pdf",
+            "Minutes/2026/AGENDA19102026.pdf", "Agenda/2026/MINUTE19102026.pdf",
+            "Minutes/2026/MINUTES19102026.pdf", "Agenda/2026/agenda19102026.pdf",
+            "Minutes/2026/MINUTE19102026.PDF", "Agenda/2026/AGENDA19102026 (1).pdf",
+            "Minutes/2026/legacy-minutes.pdf", "Agenda/2026/legacy-agenda.pdf",
+            "Minutes/2026/MINUTE19102026.pdf\n", "Agenda/2026/AGENDA19102026%2f.pdf",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.check(path)[0], 400)
+                self.assertEqual(self.stage(path=path)[1][0], 400)
+
+    def test_top_level_type_folders_are_required_and_never_created(self):
+        path = "Minutes/2026/MINUTE19102026.pdf"
+        (self.root / "Minutes").rmdir()
+        self.assertEqual(self.check(path)[0], 503)
+        self.assertEqual(self.stage(path=path)[1][0], 503)
+        with self.assertRaises(ARCHIVE.ArchiveError) as error:
+            self.server.store.destination(path, create=True)
+        self.assertEqual(error.exception.code, "archive_folder_unavailable")
+        self.assertFalse((self.root / "Minutes").exists())
+
+    def test_activation_creates_only_year_inside_existing_type_folder(self):
+        original_mkdir = Path.mkdir
+        def no_archive_root_creation(selected, *args, **kwargs):
+            if selected.parent == self.root:
+                raise AssertionError("The service attempted to create a top-level archive folder")
+            return original_mkdir(selected, *args, **kwargs)
+        with patch.object(Path, "mkdir", no_archive_root_creation):
+            identifier, (status, _, _) = self.stage(path="Agenda/2027/AGENDA01012027.pdf")
+            self.assertEqual(status, 201)
+            self.assertEqual(self.operation(identifier, "activate")[0], 200)
+            self.assertEqual(self.operation(identifier, "finalize")[0], 200)
+        self.assertEqual((self.root / "Agenda/2027/AGENDA01012027.pdf").read_bytes(), PDF)
 
     def test_existing_requires_confirmed_current_revision(self):
         destination = self.write_existing()
@@ -338,14 +412,14 @@ class ArchiveUploadTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.check(path)[0], 400)
                 self.assertEqual(self.stage(path=path)[1][0], 400)
-        self.assertEqual(list(self.root.iterdir()), [])
+        self.assertTrue(all(not list((self.root / folder).iterdir()) for folder in ARCHIVE.ARCHIVE_FOLDERS))
 
     def test_symlink_or_junction_escape_is_rejected(self):
         outside = Path(self.directory.name) / "private"
         outside.mkdir()
         (outside / "RN2212026.pdf").write_bytes(OLD_PDF)
         collection = self.root / "Resolution"
-        collection.mkdir()
+        collection.mkdir(exist_ok=True)
         link = collection / "2026"
         junction = False
         try:
@@ -370,7 +444,7 @@ class ArchiveUploadTests(unittest.TestCase):
         self.assertEqual(destination.read_bytes(), b"private non-PDF")
 
     def test_no_directory_listing_public_get_or_unknown_endpoint(self):
-        for target in ("/", "/Resolution/", "/Resolution/2026/", "/" + PATH, "/admin", "/v1/files", "/v1/uploads"):
+        for target in ("/", "/Resolution/", "/Resolution/2026/", "/Minutes/", "/Minutes/2026/", "/Agenda/", "/Agenda/2026/", "/" + PATH, "/admin", "/v1/files", "/v1/uploads"):
             self.assertEqual(self.request(target)[0], 404)
         self.assertEqual(self.request("/v1/files?path=" + PATH + "&path=" + PATH)[0], 400)
         self.assertEqual(self.request("/v1/uploads/not-a-uuid/activate", "POST")[0], 400)

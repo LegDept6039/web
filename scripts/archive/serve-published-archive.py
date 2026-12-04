@@ -44,7 +44,7 @@ def canonical_path(request_target):
     if len(segments) != 4 or segments[0] != "":
         raise ValueError("Invalid archive path")
     collection, year, filename = segments[1:]
-    if collection not in ("Resolution", "Ordinance"):
+    if collection not in ("Resolution", "Ordinance", "Minutes", "Agenda"):
         raise ValueError("Invalid archive collection")
     if re.fullmatch(r"[1-9][0-9]{3}", year) is None:
         raise ValueError("Invalid archive year")
