@@ -159,19 +159,8 @@ if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
         JSON.stringify({ message: "Fixture lookup unavailable" }),
         { status: 503, headers: { "content-type": "application/json" } },
       );
-    const archiveFilter = url.searchParams.get("archive_path");
-    if (
-      url.pathname.startsWith("/rest/v1/") &&
-      archiveFilter?.startsWith('eq."')
-    ) {
-      // The shared fixture supports literal eq values; PostgREST also accepts
-      // quoted strings, which the real public lookup correctly uses.
-      url.searchParams.set(
-        "archive_path",
-        `eq.${JSON.parse(archiveFilter.slice(3))}`,
-      );
-      return previousFetch(url.href, init);
-    }
+    // Preserve literal equality values. Rewriting quoted values here would
+    // hide a production query bug instead of matching PostgREST behavior.
     return previousFetch(input, init);
   };
 }

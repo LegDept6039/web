@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-12-04T01:03:11.689Z",
+  "environment": "Local production build with isolated Supabase transport fixtures; no live database or Synology writes.",
+  "buildId": "yz5nkWhxQbp59QK6mEgjL",
+  "command": "npx.cmd playwright test --config tmp/pw-archive-no-webserver.config.ts",
+  "result": {
+    "passed": 8,
+    "failed": 0,
+    "exitCode": 0,
+    "durationSeconds": 50.1,
+    "projects": [
+      "desktop",
+      "mobile"
+    ]
+  },
+  "queryBehavior": "Canonical relative archive paths are passed as scalar eq values without JSON quoting. The browser fixture no longer normalizes quoted equality filters.",
+  "fixtureQuotedFilterWorkaroundRemoved": true,
+  "verified": [
+    "Published archive PDFs remain readable through the live anonymous lookup in configured Preview and production-mode fixture servers.",
+    "Unpublished, malformed and unassigned archive paths are denied.",
+    "Backend lookup failures return 503 with no-store headers.",
+    "Changing the shared Preview archive base changes the reader URL while retaining the stored relative path.",
+    "Existing absolute PDF attachment links and filename validation/clear/omission behavior remain intact."
+  ],
+  "limitations": "Local fixture evidence only; actual deployment and office PC publication checks are verified separately."
+}

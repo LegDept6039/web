@@ -201,9 +201,7 @@ test("public publication lookup uses anonymous, current, narrowly filtered rows"
   expect(calls).toHaveLength(6);
   for (const { url, init } of calls) {
     expect(url.pathname).toBe("/rest/v1/resolutions");
-    expect(url.searchParams.get("archive_path")).toBe(
-      `eq.${JSON.stringify(path)}`,
-    );
+    expect(url.searchParams.get("archive_path")).toBe(`eq.${path}`);
     expect(url.searchParams.get("published")).toBe("eq.true");
     expect(url.searchParams.get("content_scope")).toBe("eq.legislative");
     expect(url.searchParams.get("year")).toBe("eq.2026");
@@ -217,6 +215,84 @@ test("public publication lookup uses anonymous, current, narrowly filtered rows"
     expect(headers.get("apikey")).toBe(config.key);
     expect(headers.has("authorization")).toBe(false);
     expect(headers.has("cookie")).toBe(false);
+  }
+});
+
+test("publication equality finds literal stored paths, including spaces and parentheses, without removing quotes", async () => {
+  const config = {
+    url: "https://fixture.supabase.test",
+    key: "sb_publishable_test",
+  };
+  const examples = [
+    ["resolutions", "Resolution/2026/RN2212026.pdf"],
+    ["resolutions", "Resolution/2026/Council copy (1).pdf"],
+    ["ordinances", "Ordinance/2025/Annual budget (final)_001.PDF"],
+  ] as const;
+  const records = examples.map(([collection, path], index) => ({
+    collection,
+    id: `published-${index}`,
+    archive_path: path,
+    year: Number(path.split("/")[1]),
+    published: true,
+    content_scope: "legislative",
+  }));
+  const calls: URL[] = [];
+  const fetcher: ContentFetch = async (input) => {
+    const url = new URL(input);
+    calls.push(url);
+    const collection = url.pathname.split("/").at(-1);
+    // Equality values are literal after "eq.". In particular, surrounding
+    // JSON quotes must never be silently stripped by this test transport.
+    const matching = records.filter(
+      (row) =>
+        row.collection === collection &&
+        (["archive_path", "year", "published", "content_scope"] as const).every(
+          (column) => url.searchParams.get(column) === `eq.${row[column]}`,
+        ),
+    );
+    return Response.json(
+      matching.slice(0, Number(url.searchParams.get("limit"))),
+    );
+  };
+  for (const [collection, path] of examples) {
+    expect(
+      await readPublishedArchiveAttachment(path, config, fetcher),
+      path,
+    ).toBe(true);
+    const sent = calls.at(-1)!;
+    expect(sent.pathname).toBe(`/rest/v1/${collection}`);
+    expect(sent.searchParams.get("archive_path")).toBe(`eq.${path}`);
+    expect(sent.searchParams.getAll("archive_path")).toHaveLength(1);
+    expect([...sent.searchParams.keys()].sort()).toEqual([
+      "archive_path",
+      "content_scope",
+      "limit",
+      "published",
+      "select",
+      "year",
+    ]);
+    expect(sent.search).not.toContain("%22");
+    if (path.includes(" ")) {
+      expect(sent.search).toContain("+");
+      expect(sent.search).toContain("%28");
+      expect(sent.search).toContain("%29");
+    }
+  }
+  const path = examples[0][1];
+  const quoted = new URL(calls[0]);
+  quoted.searchParams.set("archive_path", `eq.${JSON.stringify(path)}`);
+  expect(await (await fetcher(quoted.href, {})).json()).toEqual([]);
+  const original = { ...records[0] };
+  for (const change of [
+    { published: false },
+    { content_scope: "executive" },
+    { year: 2025 },
+    { archive_path: "Resolution/2026/Other.pdf" },
+  ]) {
+    Object.assign(records[0], original, change);
+    expect(await readPublishedArchiveAttachment(path, config, fetcher)).toBe(
+      false,
+    );
   }
 });
 

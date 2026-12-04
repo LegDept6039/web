@@ -66,6 +66,8 @@ Keep the transaction UUID from the CMS message and the private state directory. 
 
 ## Verification status
 
+On December 4, anonymous live queries found a publication-filter defect: JSON quotes around the path in a scalar PostgREST `eq` filter returned no row, whereas the same validated path without added quotes returned the published Resolution 221 record. The lookup now uses the same literal equality encoding as the installed Supabase SDK. The browser fixture's quote-normalizing workaround was removed so it cannot conceal this mistake. See [the read-only live comparison](../outputs/archive-upload-20261203/publication-filter-live-diagnostic.json). Ubuntu's reader and the public PDF still require an end-to-end recheck after deployment.
+
 Local checks on December 3–4, 2026: production build, TypeScript and ESLint passed; 25 relevant data/protocol/RLS tests and 55 Python archive-service tests passed. Desktop/mobile coverage includes 18 new workflow cases and 8 existing archive cases. One desktop ordinance test was interrupted by overnight machine suspension/stale fixture state; its fresh-server desktop/mobile retry passed. These are isolated transport fixtures and sample PDFs. Details and screenshots are in [local-browser-verification.json](../outputs/archive-upload-20261203/local-browser-verification.json).
 
 This implementation does not itself grant Ubuntu/Synology access or set Vercel variables. Record exact local tests and hosted results in the handoff. Migration 040 was previously applied by the operator. No additional migration, hosted content backfill, production configuration update or production deployment is performed by these instructions.

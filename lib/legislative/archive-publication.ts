@@ -12,7 +12,9 @@ export async function readPublishedArchiveAttachment(
   if (!parsed) return false;
   const params = new URLSearchParams({
     select: "id,archive_path,year,published,content_scope",
-    archive_path: `eq.${JSON.stringify(parsed.path)}`,
+    // PostgREST's scalar eq filter treats embedded quotes as literal data.
+    // URLSearchParams encodes this already-validated path; do not JSON-quote it.
+    archive_path: `eq.${parsed.path}`,
     year: `eq.${parsed.year}`,
     published: "eq.true",
     content_scope: "eq.legislative",
