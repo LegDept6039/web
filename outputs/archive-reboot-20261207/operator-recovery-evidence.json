@@ -1,0 +1,142 @@
+{
+  "scope": "Recovery after the spare PC reboot; operator-provided results and independent Preview HTTP checks",
+  "date": "2026-12-07",
+  "timezone": "Asia/Manila",
+  "operatorConfirmed": {
+    "ubuntuPortsInitiallyListening": [],
+    "readerRestarted": true,
+    "readerScript": "/home/archiveadmin/published-pdf-test/serve-published-archive.py",
+    "readerRoot": "/mnt/archive",
+    "readerLoopback": "http://127.0.0.1:8765",
+    "readerPublicationEndpoint": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/api/archive/published",
+    "readerTunnelRestarted": true,
+    "readerTunnelHostnameSource": "Operator curl to http://127.0.0.1:20241/quicktunnel",
+    "readerOrigin": "https://logging-disposal-grade-gospel.trycloudflare.com",
+    "previewArchiveBaseUrlSaved": true,
+    "existingPreviewRedeploymentReportedReady": true,
+    "intendedRedeployedCommit": "5ff0487",
+    "previewPdfVisible": true,
+    "previewVisualConfirmation": "Operator replied PDF visible after opening the redeployed Resolution 221 page"
+  },
+  "operatorLocalRangeCheck": {
+    "responseDate": "Mon, 07 Dec 2026 00:25:45 GMT",
+    "path": "/Resolution/2026/RN2212026.pdf",
+    "status": 206,
+    "contentType": "application/pdf",
+    "contentRange": "bytes 0-4/1047249",
+    "contentLength": 5,
+    "body": "%PDF-",
+    "cacheControl": "no-store"
+  },
+  "operatorPublicRangeCheck": {
+    "responseDate": "Mon, 07 Dec 2026 05:50:49 GMT",
+    "url": "https://logging-disposal-grade-gospel.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+    "status": 206,
+    "contentType": "application/pdf",
+    "contentRange": "bytes 0-4/1047249",
+    "contentLength": 5,
+    "body": "%PDF-",
+    "cacheControl": "no-store",
+    "cfCacheStatus": "DYNAMIC"
+  },
+  "operatorDirectoryDenial": {
+    "path": "/Resolution/2026/",
+    "status": 404
+  },
+  "operatorMountChecksAfterReboot": {
+    "reader": {
+      "target": "/mnt/archive",
+      "type": "cifs",
+      "vfsOptions": "ro,relatime",
+      "vers": "3.1.1",
+      "cache": "none",
+      "uid": 0,
+      "gid": 0,
+      "fileMode": "0755",
+      "directoryMode": "0755",
+      "actimeo": 0,
+      "closetimeo": 0
+    },
+    "writer": {
+      "initiallyAbsent": true,
+      "remountedUsingSavedCredentials": true,
+      "target": "/mnt/archive-write",
+      "type": "cifs",
+      "vfsOptions": "rw,nosuid,nodev,noexec,relatime",
+      "vers": "3.1.1",
+      "cache": "none",
+      "uid": 999,
+      "gid": 988,
+      "fileMode": "0640",
+      "directoryMode": "0750",
+      "actimeo": 0,
+      "closetimeo": 0
+    }
+  },
+  "assistantPreviewHttpChecks": {
+    "source": "Public read-only curl checks reported by archive_upload_service",
+    "responseTimeUtc": "2026-12-07 06:00:50",
+    "detailUrl": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/legislative/resolutions/fb491691-4cc8-4dcb-a108-fa931720a8f3",
+    "detailStatus": 200,
+    "iframeSrc": "https://logging-disposal-grade-gospel.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+    "publicationStatus": 200,
+    "publicationBody": {
+      "published": true,
+      "path": "Resolution/2026/RN2212026.pdf"
+    },
+    "publicationCacheControl": "no-store, max-age=0",
+    "publicationAge": "0",
+    "publicationVercelCache": "MISS",
+    "readerRootStatus": 404,
+    "readerRootCacheControl": "no-store",
+    "visualVerification": "Operator confirmed PDF visible; no new assistant browser screenshot was available"
+  },
+  "operatorPendingVisibilityProbe": {
+    "runAs": "archive-writer",
+    "uid": 999,
+    "scope": "Unique unattached Resolution/2026 probe only; no existing PDFs or transaction markers modified",
+    "baseline221RangeAndAnonymousUnboundGate": "PASS",
+    "cycles": 3,
+    "immediateGetHeadAndRangeTransitions": "PASS: 404 before pending, 503 while pending, 404 after removing only the probe marker",
+    "readOnlyMountReplacementVisibility": "PASS in all three cycles",
+    "fileAndDirectoryFsync": "PASS in all three cycles",
+    "cleanup": "Operator output: Owned probe cleanup finished",
+    "minutesAndAgendaReaderHttpCoverage": false
+  },
+  "operatorPrivateWriterState": {
+    "path": "/var/lib/municipal-archive-upload",
+    "mode": "0700",
+    "owner": "archive-writer:municipal-archive",
+    "operatorConfirmedExpectedResult": true,
+    "tokenEnvironmentFileCreated": true,
+    "tokenEnvironmentFile": "/etc/municipal-archive-upload.env",
+    "tokenEnvironmentMode": "0600",
+    "tokenEnvironmentOwner": "root:root",
+    "tokenSecretDisplayedOrReceivedByAssistant": false,
+    "writerHttpServiceInstalled": false
+  },
+  "migration041": {
+    "file": "supabase/migrations/202612040041_municipal_document_archive_paths.sql",
+    "sharedProjectRef": "vkdlklboooqfcxytzbaq",
+    "appliedBy": "Operator in Supabase SQL Editor",
+    "appliedByAssistant": false,
+    "preflight": "Operator SQL screenshot showed no archive_path column",
+    "metadataVerification": {
+      "source": "Operator SQL Editor screenshot after applying the complete transaction",
+      "dataType": "text",
+      "isNullable": "YES",
+      "columnDefault": null,
+      "pathCheckValid": true,
+      "uniqueIndexPresent": true,
+      "publicIndexPresent": true
+    },
+    "existingRecordsBackfilled": false
+  },
+  "pending": [
+    "Deploy the tested four-folder extension to Preview",
+    "Install the authenticated writer and persistent services"
+  ],
+  "productionChangedByAssistant": false,
+  "hostedRecordsChangedByAssistant": false,
+  "fourFolderExtensionPushedAtEvidenceCapture": false
+}
