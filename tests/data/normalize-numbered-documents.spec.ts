@@ -318,7 +318,7 @@ test("repair is compatible before migration 042 is installed", async () => {
   await openDatabase(false);
   expect(
     (
-      await db.query(
+      await db.query<{ helper: string | null }>(
         "select to_regprocedure('public.portal_numbered_archive_path(text,integer,text)') helper",
       )
     ).rows[0].helper,
