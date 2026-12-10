@@ -1,6 +1,6 @@
 // Isolated, opt-in CMS fixture. Never imported by production application code.
 import "./supabase.mjs";
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
   const previousFetch = globalThis.fetch;
@@ -19,6 +19,75 @@ if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
     return path && existsSync(path)
       ? JSON.parse(readFileSync(path, "utf8"))
       : {};
+  }
+  // NAS availability changes must not rewrite the fixture's CMS records.
+  const recordGeneration = (next) =>
+    JSON.stringify({ reset: next.reset, records: next.records });
+  function logRequest(url, init) {
+    const output = process.env.AUTOMATIC_ARCHIVE_FIXTURE_LOG;
+    if (!output) return;
+    const requestHeaders = new Headers(init.headers);
+    appendFileSync(
+      output,
+      `${JSON.stringify({
+        url: url.href,
+        method: init.method || "GET",
+        cache: init.cache,
+        redirect: init.redirect,
+        credentials: init.credentials,
+        headers: Object.fromEntries(requestHeaders),
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
+      })}\n`,
+    );
+  }
+  function numberedPath(collection, row) {
+    const year = Number(row.year);
+    if (!Number.isInteger(year) || year < 1000 || year > 9999) return;
+    const reference = String(row.number || "");
+    if (
+      [...reference].some((letter) => {
+        const code = letter.charCodeAt(0);
+        return code < 32 || code === 127;
+      })
+    )
+      return;
+    let number = reference
+      .trim()
+      .replace(/^(?:Resolution|Ordinance)\s+(?:No\.?\s*)?/i, "");
+    const suffix = number.match(/-([1-9][0-9]{3})$/);
+    if (suffix) {
+      if (Number(suffix[1]) !== year) return;
+      number = number.slice(0, -suffix[0].length);
+    }
+    if (!/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(number) || number.length > 80)
+      return;
+    const folder = collection === "resolutions" ? "Resolution" : "Ordinance";
+    const prefix = collection === "resolutions" ? "RN" : "ON";
+    return `${folder}/${year}/${prefix}${number}${year}.pdf`;
+  }
+  // This transport implements the RPC's contract. The real SQL is exercised in
+  // data tests; this is deliberately not a substitute for policy verification.
+  async function numberedPublished(path) {
+    const match = /^(Resolution|Ordinance)\/([1-9][0-9]{3})\/[^/]+\.pdf$/i.exec(
+      path || "",
+    );
+    if (!match) return false;
+    const collection = match[1] === "Resolution" ? "resolutions" : "ordinances";
+    const rows = await fixtureRequest(collection);
+    const eligible = (row) =>
+      row.published === true &&
+      row.content_scope === "legislative" &&
+      row.year === Number(match[2]);
+    const reservations = rows.filter((row) => row.archive_path === path);
+    if (reservations.length) return reservations.some(eligible);
+    return (
+      rows.filter(
+        (row) =>
+          row.archive_path == null &&
+          eligible(row) &&
+          numberedPath(collection, row) === path,
+      ).length === 1
+    );
   }
   async function fixtureRequest(table, method = "GET", body, id) {
     const url = new URL(`${origin}/rest/v1/${table}`);
@@ -124,7 +193,14 @@ if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
         },
       ],
     ]) {
-      const row = { ...original, ...additions, id, number: id, title: id };
+      const row = {
+        ...original,
+        ...additions,
+        id,
+        number: id,
+        title: id,
+        ...(next.records?.[id] || {}),
+      };
       await fixtureRequest(
         "resolutions",
         created ? "PATCH" : "POST",
@@ -191,22 +267,83 @@ if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
       );
     }
     created = true;
-    generation = JSON.stringify(next);
+    generation = recordGeneration(next);
   }
 
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(
       typeof input === "string" ? input : input.url || String(input),
     );
-    if (url.hostname !== "fixture.supabase.test")
+    const automaticReader =
+      process.env.PORTAL_AUTOMATIC_ARCHIVE_TEST_FIXTURE === "1" &&
+      url.origin === "https://reader.example.test";
+    const reader =
+      automaticReader ||
+      ["test-archive.example.test", "changed-archive.example.test"].includes(
+        url.hostname,
+      );
+    if (url.hostname !== "fixture.supabase.test" && !reader)
       return previousFetch(input, init);
     const next = state();
-    if (generation !== JSON.stringify(next)) {
+    if (generation !== recordGeneration(next)) {
       if (!resetting)
         resetting = reset(next).finally(() => {
           resetting = undefined;
         });
       await resetting;
+    }
+    logRequest(url, init);
+    if (reader) {
+      // Existing explicit-path suites do not expose any automatic NAS files.
+      if (!automaticReader) return new Response(null, { status: 404 });
+      const path = decodeURIComponent(url.pathname.slice(1));
+      const file = next.readerFiles?.[path];
+      if (file === "error") throw new TypeError("Fixture reader unavailable");
+      if (file === "unavailable") return new Response(null, { status: 503 });
+      if (file === "redirect")
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://redirect.example.test/scan.pdf" },
+        });
+      if (!file || !(await numberedPublished(path)))
+        return new Response(null, { status: 404 });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          "content-type": file === "html" ? "text/html" : "application/pdf",
+          "cache-control": "no-store",
+        },
+      });
+    }
+    if (url.pathname === "/rest/v1/rpc/is_published_numbered_archive_pdf") {
+      const requestHeaders = new Headers(init.headers);
+      if (
+        init.method !== "POST" ||
+        requestHeaders.get("apikey") !== "sb_publishable_fixture" ||
+        requestHeaders.has("authorization")
+      )
+        return new Response(
+          JSON.stringify({ message: "Anonymous RPC required" }),
+          {
+            status: 403,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      if (next.lookupFailure)
+        return new Response(
+          JSON.stringify({ message: "Fixture lookup unavailable" }),
+          {
+            status: 503,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      const body = JSON.parse(String(init.body || "{}"));
+      return new Response(
+        JSON.stringify(await numberedPublished(body.p_path)),
+        {
+          headers: { "content-type": "application/json" },
+        },
+      );
     }
     if (
       next.lookupFailure &&

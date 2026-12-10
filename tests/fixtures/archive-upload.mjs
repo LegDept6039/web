@@ -7,7 +7,10 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
   const previousFetch = globalThis.fetch;
   const files = new Map();
   const uploads = new Map();
+  const inspections = new Map();
   const calls = [];
+  const saved = [];
+  let conflictConsumed = false;
   let generation;
   const revision = (bytes) => createHash("sha256").update(bytes).digest("hex");
   const pdf = (label) => Buffer.from(`%PDF-1.7\n${label}\n%%EOF\n`);
@@ -32,6 +35,7 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
             ]),
           ),
           calls,
+          saved,
           pending: [...uploads].map(([uploadId, upload]) => ({
             uploadId,
             path: upload.path,
@@ -57,7 +61,10 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
     if (generation !== next.reset) {
       files.clear();
       uploads.clear();
+      inspections.clear();
       calls.length = 0;
+      saved.length = 0;
+      conflictConsumed = false;
       files.set("Resolution/2026/RN2322026.pdf", pdf("original 232 PDF"));
       files.set("Minutes/2026/MINUTE19102026.pdf", pdf("original Minutes PDF"));
       files.set("Agenda/2026/AGENDA19102026.pdf", pdf("original Agenda PDF"));
@@ -82,8 +89,18 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
       });
       if (url.pathname === "/v1/files" && method === "GET") {
         const path = url.searchParams.get("path");
+        const sequence = inspections.get(path) || 0;
+        inspections.set(path, sequence + 1);
+        const rule = next.inspections?.[path]?.[sequence] || {};
         const bytes = files.get(path);
         snapshot();
+        if (rule.gate) {
+          const until = Date.now() + 12000;
+          while (!existsSync(rule.gate) && Date.now() < until)
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          if (!existsSync(rule.gate)) return response({}, 503);
+        }
+        if (rule.status) return response({}, rule.status);
         return response({
           path,
           exists: Boolean(bytes),
@@ -147,7 +164,8 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
       });
     }
     if (
-      next.databaseConflict &&
+      (next.databaseConflict ||
+        (next.databaseConflictOnce && !conflictConsumed)) &&
       url.hostname === "fixture.supabase.test" &&
       [
         "/rest/v1/resolutions",
@@ -155,8 +173,10 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
         "/rest/v1/municipal_documents",
       ].includes(url.pathname) &&
       method === "PATCH"
-    )
+    ) {
+      conflictConsumed = true;
       return response([]);
+    }
     if (
       next.databaseUnavailable &&
       url.hostname === "fixture.supabase.test" &&
@@ -181,6 +201,28 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
         { code: "23505", message: "Fixture concurrent archive_path binding" },
         409,
       );
-    return previousFetch(input, init);
+    const result = await previousFetch(input, init);
+    if (
+      result.ok &&
+      method === "PATCH" &&
+      url.hostname === "fixture.supabase.test" &&
+      [
+        "/rest/v1/resolutions",
+        "/rest/v1/ordinances",
+        "/rest/v1/municipal_documents",
+      ].includes(url.pathname)
+    ) {
+      const rows = await result.clone().json();
+      const changes = JSON.parse(init.body);
+      for (const row of rows)
+        saved.push({
+          id: row.id,
+          number: changes.number,
+          year: changes.year,
+          archive_path: changes.archive_path,
+        });
+      snapshot();
+    }
+    return result;
   };
 }

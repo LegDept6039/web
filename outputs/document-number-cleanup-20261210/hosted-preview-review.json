@@ -1,0 +1,45 @@
+{
+  "reviewedAtUtc": "2026-12-10T03:31:52.9661708Z",
+  "source": "user-supplied SQL preview CSV",
+  "defaultTransactionEnd": "ROLLBACK",
+  "rowCount": 212,
+  "allRowsMatchReviewedProposal": true,
+  "allVerificationPass": true,
+  "groups": [
+    {
+      "collection": "ordinances",
+      "year": 2025,
+      "affected": 1
+    },
+    {
+      "collection": "ordinances",
+      "year": 2026,
+      "affected": 71
+    },
+    {
+      "collection": "resolutions",
+      "year": 2025,
+      "affected": 6
+    },
+    {
+      "collection": "resolutions",
+      "year": 2026,
+      "affected": 134
+    }
+  ],
+  "preservedArchiveBindings": [
+    {
+      "collection": "resolutions",
+      "id": "fb491691-4cc8-4dcb-a108-fa931720a8f3",
+      "archive_path": "Resolution/2026/RN2212026.pdf"
+    }
+  ],
+  "mappingSha256": "cc5591c224fd5f5d458210676e0f668d63fae9258be6e05fd2029526d9e9f110",
+  "permanentApplyConfirmed": false,
+  "duplicateRecordIds": 0,
+  "duplicateFinalNumberYearByCollection": 0,
+  "allFinalNumbersThreeDigits": true,
+  "approvedPaddingChanges": 4,
+  "suffixOnlyChanges": 208,
+  "independentReview": "Passed: exact padding IDs,208 suffix-only changes,all3digitnumbers,groups,totals,uniqueidentities"
+}

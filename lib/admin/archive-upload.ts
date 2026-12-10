@@ -98,7 +98,9 @@ export async function prepareArchiveAttachment(
         "The expected PDF is not on Synology. Select a PDF to upload instead.",
       );
     if (checkedPath !== path)
-      throw new Error("Check the existing archive PDF before linking it.");
+      throw new Error(
+        "Wait for the archive PDF check to finish, then save the record again.",
+      );
     return {
       path,
       uploadId: undefined,
@@ -111,7 +113,7 @@ export async function prepareArchiveAttachment(
     (checkedPath !== path || confirmed !== current.revision)
   )
     throw new Error(
-      "This PDF already exists on Synology. Check the existing file and explicitly confirm replacement, or link it without uploading.",
+      "This PDF already exists on Synology. Confirm replacement after the archive check, or remove the selected PDF to use the existing file.",
     );
   const stagedPath = String(form.get("document_upload_path") || "");
   if (

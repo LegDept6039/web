@@ -20,6 +20,12 @@ function writer() {
   return JSON.parse(readFileSync(outputPath, "utf8")) as {
     files: Record<string, { revision: string; bytes: string }>;
     calls: { method: string; path: string; target?: string }[];
+    saved: {
+      id: string;
+      number?: string;
+      year?: number;
+      archive_path?: string | null;
+    }[];
     pending: {
       uploadId: string;
       path: string;
@@ -44,20 +50,33 @@ async function choosePdf(page: Page) {
   });
 }
 async function checkExisting(page: Page) {
-  await page
-    .getByRole("button", {
-      name: "Check for existing archive PDF",
-      exact: true,
-    })
-    .click();
+  await expect(page.getByText(/^Existing archive PDF found\./)).toBeVisible();
+  await expect(page.locator('input[name="archive_check_status"]')).toHaveValue(
+    /^(ready|confirmation)$/,
+  );
+}
+async function archiveReady(page: Page) {
+  await expect(page.locator('input[name="archive_check_status"]')).toHaveValue(
+    "ready",
+  );
   await expect(
-    page.getByRole("button", {
-      name: "Link existing archive PDF",
-      exact: true,
-    }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toBeEnabled();
+}
+function mutations() {
+  return writer().calls.filter((call) => call.method !== "GET");
+}
+function inspectionCount(path: string) {
+  return writer().calls.filter(
+    (call) => call.path === "/v1/files" && call.target === path,
+  ).length;
+}
+function inspectionGate() {
+  const path = `tmp/archive-inspection-${randomUUID()}.ready`;
+  return { path, release: () => writeFileSync(path, "ready") };
 }
 async function save(page: Page) {
+  await archiveReady(page);
   await page.getByRole("button", { name: "Save record", exact: true }).click();
   await expect(page).toHaveURL(
     /\/admin\/content\/(resolutions|ordinances|documents)\?/,
@@ -91,6 +110,10 @@ test("the existing picker derives one canonical name, preserves leading zeros an
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await signIn(page);
   await page.goto(edit());
+  await expect(page.getByLabel("Document Number", { exact: true })).toHaveValue(
+    "221",
+  );
+  await expect(page.getByLabel("Year", { exact: true })).toHaveValue("2026");
   expect(await page.content()).not.toContain(
     "fixture_archive_upload_token_1234567890",
   );
@@ -144,14 +167,23 @@ test("the existing picker derives one canonical name, preserves leading zeros an
 
 test("an existing Synology PDF can be linked without selecting or uploading a file", async ({
   page,
-}) => {
+}, info) => {
   setFixture({ records: { [secondResolution]: { archive_path: null } } });
   await signIn(page);
   await page.goto(edit(secondResolution));
   await checkExisting(page);
+  await expect(
+    page.getByRole("button", { name: /Check for existing|Link existing/ }),
+  ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Link existing archive PDF", exact: true })
-    .click();
+    .getByLabel("Destination PDF", { exact: true })
+    .scrollIntoViewIfNeeded();
+  await page.getByLabel("Document Number", { exact: true }).blur();
+  mkdirSync("outputs/archive-auto-check-20261209", { recursive: true });
+  await page.screenshot({
+    path: `outputs/archive-auto-check-20261209/existing-pdf-${info.project.name}.png`,
+    fullPage: true,
+  });
   await save(page);
   expect(writer().calls.some((call) => call.method === "PUT")).toBe(false);
   await page.goto(`/legislative/resolutions/${secondResolution}`);
@@ -178,23 +210,20 @@ test("ordinance uploads use the Ordinance folder and ON prefix", async ({
   expect(writer().files[path]).toBeTruthy();
 });
 
-test("a viewer cannot inspect archive PDFs even with enabled browser controls", async ({
+test("a viewer does not inspect archive PDFs or receive editing controls", async ({
   page,
 }) => {
   await signIn(page, "viewer");
   await page.goto(edit());
-  const check = page.getByRole("button", {
-    name: "Check for existing archive PDF",
-    exact: true,
-  });
-  await expect(check).toBeDisabled();
-  await check.evaluate((button) => {
-    button.closest("fieldset")!.disabled = false;
-  });
-  await check.click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
-    "editing access",
-  );
+  await expect(
+    page.getByLabel("PDF attachment", { exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Check for existing|Link existing/ }),
+  ).toHaveCount(0);
   expect(writer().calls).toEqual([]);
 });
 
@@ -243,12 +272,11 @@ test("replacement requires a fresh confirmation for the chosen file and exact de
   await page.goto(edit());
   await choosePdf(page);
   const before = writer().files[target].revision;
-  await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
-    "explicitly confirm replacement",
-  );
-  expect(writer().files[target].revision).toBe(before);
   await checkExisting(page);
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toBeDisabled();
+  expect(writer().files[target].revision).toBe(before);
   const confirmation = page.getByRole("checkbox", {
     name: /I confirm replacing/,
   });
@@ -260,8 +288,8 @@ test("replacement requires a fresh confirmation for the chosen file and exact de
   await expect(confirmation).not.toBeChecked();
   await confirmation.check();
   await choosePdf(page);
-  await expect(confirmation).toHaveCount(0);
   await checkExisting(page);
+  await expect(confirmation).not.toBeChecked();
   await confirmation.check();
   await save(page);
   expect(writer().files[target].revision).not.toBe(before);
@@ -360,9 +388,6 @@ test("Agenda can link the date-derived existing file without uploading or replac
     path,
   );
   await checkExisting(page);
-  await page
-    .getByRole("button", { name: "Link existing archive PDF", exact: true })
-    .click();
   await save(page);
   expect(writer().calls.some((call) => call.method === "PUT")).toBe(false);
   await page.goto(edit(id, "documents"));
@@ -385,18 +410,24 @@ test("an unchanged-date legacy Minutes filename survives edits and a corrected d
   await page
     .getByLabel("Title", { exact: true })
     .fill("Corrected minutes title");
+  await page
+    .getByRole("checkbox", { name: "Keep current attachment", exact: true })
+    .check();
   await save(page);
-  expect(writer().calls).toEqual([]);
+  expect(mutations()).toEqual([]);
   await page.goto(edit(id, "documents"));
   await expect(page.locator("main")).toContainText(
     `Current archive PDF: ${path}`,
   );
   await page.getByLabel("Date", { exact: true }).fill("2026-11-09");
+  await page
+    .getByRole("checkbox", { name: "Keep current attachment", exact: true })
+    .check();
   await page.getByRole("button", { name: "Save record", exact: true }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText(
     "Select or link the PDF for the corrected date",
   );
-  expect(writer().calls).toEqual([]);
+  expect(mutations()).toEqual([]);
 });
 
 test("a date-based binding owned by another record cannot be inspected, linked or replaced", async ({
@@ -404,21 +435,17 @@ test("a date-based binding owned by another record cannot be inspected, linked o
 }) => {
   await signIn(page);
   await page.goto(edit("archive-minutes-collision", "documents"));
-  await page
-    .getByRole("button", {
-      name: "Check for existing archive PDF",
-      exact: true,
-    })
-    .click();
   await expect(page.locator("main").getByRole("alert")).toContainText(
     "belongs to another record",
   );
   expect(writer().calls).toEqual([]);
   await choosePdf(page);
-  await page.getByRole("button", { name: "Save record", exact: true }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText(
     "belongs to another record",
   );
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toBeDisabled();
   expect(writer().calls).toEqual([]);
 });
 
@@ -457,22 +484,16 @@ test("soft-deleted Minutes cannot inspect or save to the writer from an already-
   const id = "archive-minutes-221";
   await signIn(page);
   await page.goto(edit(id, "documents"));
+  await archiveReady(page);
   setFixture({ records: { [id]: { deleted_at: "2026-12-04T00:00:00Z" } } });
-  await page
-    .getByRole("button", {
-      name: "Check for existing archive PDF",
-      exact: true,
-    })
-    .click();
+  await choosePdf(page);
   await expect(page.locator("main").getByRole("alert")).toContainText(
     "unavailable",
   );
   expect(writer().calls).toEqual([]);
-  await choosePdf(page);
-  await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
-    "unavailable",
-  );
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toBeDisabled();
   expect(writer().calls).toEqual([]);
 });
 
@@ -494,22 +515,476 @@ test("Executive Orders retain their existing picker without archive writer contr
   expect(writer().calls).toEqual([]);
 });
 
-test("a viewer cannot inspect Minutes even after enabling its disabled controls", async ({
+test("a viewer does not automatically inspect Minutes or receive editing controls", async ({
   page,
 }) => {
   await signIn(page, "viewer");
   await page.goto(edit("archive-minutes-221", "documents"));
-  const check = page.getByRole("button", {
-    name: "Check for existing archive PDF",
+  await expect(
+    page.getByLabel("PDF attachment", { exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toHaveCount(0);
+  expect(writer().calls).toEqual([]);
+});
+
+test("an already attached canonical PDF remains unchanged during a metadata edit", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(edit(secondResolution));
+  await archiveReady(page);
+  await expect(page.locator('input[name="archive_operation"]')).toHaveValue(
+    "keep",
+  );
+  const inspected = inspectionCount("Resolution/2026/RN2322026.pdf");
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Corrected resolution title");
+  await save(page);
+  expect(inspectionCount("Resolution/2026/RN2322026.pdf")).toBe(inspected);
+  expect(mutations()).toEqual([]);
+  expect(
+    writer().saved.find((row) => row.id === secondResolution),
+  ).toMatchObject({
+    number: "232-2026",
+    year: 2026,
+  });
+  await page.goto(edit(secondResolution));
+  await expect(page.locator("main")).toContainText(
+    "Current archive PDF: Resolution/2026/RN2322026.pdf",
+  );
+  await expect(
+    page.getByRole("link", { name: "View current PDF", exact: true }),
+  ).toHaveAttribute("href", oldUrl);
+});
+
+test("typing an equivalent number with its year keeps the same checked destination saveable", async ({
+  page,
+}) => {
+  setFixture({ files: { [target]: "original 221 PDF" } });
+  await signIn(page);
+  await page.goto(edit());
+  await archiveReady(page);
+  await expect(page.getByLabel("Document Number", { exact: true })).toHaveValue(
+    "221",
+  );
+  await page.getByLabel("Document Number", { exact: true }).fill("221-2026");
+  await archiveReady(page);
+  await expect(page.getByLabel("Destination PDF", { exact: true })).toHaveText(
+    target,
+  );
+  await expect(page.locator('input[name="archive_checked_path"]')).toHaveValue(
+    target,
+  );
+  await save(page);
+  expect(writer().saved.find((row) => row.id === resolution)).toMatchObject({
+    number: "221-2026",
+    year: 2026,
+    archive_path: target,
+  });
+  expect(mutations()).toEqual([]);
+});
+
+test("a delayed result for the previous number cannot link a stale PDF or enable Save", async ({
+  page,
+}) => {
+  const nextPath = "Resolution/2026/RN2222026.pdf";
+  const oldGate = inspectionGate();
+  const nextGate = inspectionGate();
+  setFixture({
+    files: { [target]: "original 221 PDF", [nextPath]: "original 222 PDF" },
+    inspections: {
+      [target]: [{ gate: oldGate.path }],
+      [nextPath]: [{ gate: nextGate.path }],
+    },
+  });
+  try {
+    await signIn(page);
+    await page.goto(edit());
+    await expect.poll(() => inspectionCount(target)).toBe(1);
+    await page.getByLabel("Document Number", { exact: true }).fill("222");
+    await expect(
+      page.getByLabel("Destination PDF", { exact: true }),
+    ).toHaveText(nextPath);
+    await expect(
+      page.getByRole("button", { name: "Save record", exact: true }),
+    ).toBeDisabled();
+    oldGate.release();
+    await expect.poll(() => inspectionCount(nextPath)).toBe(1);
+    await expect(
+      page.locator('input[name="archive_check_status"]'),
+    ).toHaveValue("checking");
+    await expect(
+      page.locator('input[name="archive_checked_path"]'),
+    ).toHaveValue("");
+    await expect(
+      page.locator('input[name="archive_replace_revision"]'),
+    ).toHaveValue("");
+    await expect(
+      page.getByRole("button", { name: "Save record", exact: true }),
+    ).toBeDisabled();
+    nextGate.release();
+    await archiveReady(page);
+    await expect(
+      page.locator('input[name="archive_checked_path"]'),
+    ).toHaveValue(nextPath);
+    await save(page);
+    expect(mutations()).toEqual([]);
+    await page.goto(edit());
+    await expect(page.locator("main")).toContainText(
+      `Current archive PDF: ${nextPath}`,
+    );
+  } finally {
+    oldGate.release();
+    nextGate.release();
+  }
+});
+
+test("an automatic check error blocks upload until Retry succeeds", async ({
+  page,
+}) => {
+  setFixture({
+    inspections: { [target]: [{ status: 503 }, { status: 503 }, {}] },
+  });
+  await signIn(page);
+  await page.goto(edit());
+  await expect(page.locator('input[name="archive_check_status"]')).toHaveValue(
+    "error",
+  );
+  await choosePdf(page);
+  await expect.poll(() => inspectionCount(target)).toBe(2);
+  await expect(page.locator('input[name="archive_check_status"]')).toHaveValue(
+    "error",
+  );
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toBeDisabled();
+  await expect(page.locator('input[name="archive_operation"]')).toHaveValue(
+    "keep",
+  );
+  expect(mutations()).toEqual([]);
+  await page
+    .getByRole("button", { name: "Retry archive check", exact: true })
+    .click();
+  await archiveReady(page);
+  await expect(page.locator('input[name="archive_operation"]')).toHaveValue(
+    "upload",
+  );
+  await save(page);
+  expect(writer().files[target]).toBeTruthy();
+});
+
+test("keeping the current attachment during an archive outage saves metadata without writer mutations", async ({
+  page,
+}) => {
+  setFixture({ inspections: { [target]: [{ status: 503 }] } });
+  await signIn(page);
+  await page.goto(edit());
+  await expect(page.locator('input[name="archive_check_status"]')).toHaveValue(
+    "error",
+  );
+  await page
+    .getByRole("checkbox", { name: "Keep current attachment", exact: true })
+    .check();
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Corrected title while archive is offline");
+  await save(page);
+  expect(mutations()).toEqual([]);
+  await page.goto(edit());
+  await expect(
+    page.getByRole("link", { name: "View current PDF", exact: true }),
+  ).toHaveAttribute("href", oldUrl);
+  await expect(page.locator("main")).not.toContainText("Current archive PDF:");
+});
+
+test("changing the year or selected file resets replacement confirmation", async ({
+  page,
+}) => {
+  const nextPath = "Resolution/2025/RN2212025.pdf";
+  setFixture({
+    files: { [target]: "original 221 PDF", [nextPath]: "original 2025 PDF" },
+  });
+  await signIn(page);
+  await page.goto(edit());
+  await choosePdf(page);
+  await checkExisting(page);
+  const confirmation = page.getByRole("checkbox", {
+    name: /I confirm replacing/,
+  });
+  await confirmation.check();
+  await page.getByLabel("Year", { exact: true }).fill("2025");
+  await expect(page.getByLabel("Destination PDF", { exact: true })).toHaveText(
+    nextPath,
+  );
+  await checkExisting(page);
+  await expect(confirmation).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toBeDisabled();
+  await confirmation.check();
+  await page.getByLabel("PDF attachment", { exact: true }).setInputFiles({
+    name: "corrected.pdf",
+    mimeType: "application/pdf",
+    buffer: sample,
+  });
+  await checkExisting(page);
+  await expect(confirmation).not.toBeChecked();
+  await expect(
+    page.locator('input[name="archive_replace_revision"]'),
+  ).toHaveValue("");
+  expect(mutations()).toEqual([]);
+});
+
+test("removing the selected PDF ignores its delayed check and uses the existing file on Save", async ({
+  page,
+}) => {
+  const uploadGate = inspectionGate();
+  const removeGate = inspectionGate();
+  setFixture({
+    files: { [target]: "original 221 PDF" },
+    inspections: {
+      [target]: [{}, { gate: uploadGate.path }, { gate: removeGate.path }],
+    },
+  });
+  try {
+    await signIn(page);
+    await page.goto(edit());
+    await archiveReady(page);
+    const before = writer().files[target].revision;
+    await choosePdf(page);
+    await expect.poll(() => inspectionCount(target)).toBe(2);
+    await page
+      .getByRole("button", { name: "Remove selected PDF", exact: true })
+      .click();
+    uploadGate.release();
+    await expect.poll(() => inspectionCount(target)).toBe(3);
+    await expect(
+      page.locator('input[name="archive_check_status"]'),
+    ).toHaveValue("checking");
+    await expect(
+      page.locator('input[name="archive_checked_path"]'),
+    ).toHaveValue("");
+    await expect(
+      page.getByRole("button", { name: "Save record", exact: true }),
+    ).toBeDisabled();
+    removeGate.release();
+    await archiveReady(page);
+    await expect(
+      page.getByText("Selected PDF: scan.pdf", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("checkbox", { name: /I confirm replacing/ }),
+    ).toHaveCount(0);
+    await expect(page.locator('input[name="archive_operation"]')).toHaveValue(
+      "link",
+    );
+    await expect(
+      page.locator('input[name="archive_replace_revision"]'),
+    ).toHaveValue("");
+    await save(page);
+    expect(mutations()).toEqual([]);
+    expect(writer().files[target].revision).toBe(before);
+    await page.goto(edit());
+    await expect(page.locator("main")).toContainText(
+      `Current archive PDF: ${target}`,
+    );
+  } finally {
+    uploadGate.release();
+    removeGate.release();
+  }
+});
+
+test("the server refuses a viewer replaying an editor's automatic inspection", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  const requestPromise = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      Boolean(request.headers()["next-action"]) &&
+      Boolean(request.postData()?.includes(resolution)) &&
+      Boolean(request.postData()?.includes("collection")) &&
+      new URL(request.url()).pathname.endsWith(`/edit/${resolution}`),
+  );
+  await page.goto(edit());
+  const inspection = await requestPromise;
+  await archiveReady(page);
+  const before = writer().calls.length;
+  const viewerContext = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+  });
+  try {
+    const viewerPage = await viewerContext.newPage();
+    await signIn(viewerPage, "viewer");
+    // Browser fetch uses the viewer tab's real session, including secure staff
+    // cookies accepted by Chrome on this production-mode HTTP loopback fixture.
+    const response = await viewerPage.evaluate(
+      async ({ url, headers, body }) => {
+        const result = await fetch(url, {
+          method: "POST",
+          headers,
+          body,
+          credentials: "same-origin",
+        });
+        return result.text();
+      },
+      {
+        url: inspection.url(),
+        headers: {
+          "Content-Type": inspection.headers()["content-type"],
+          "Next-Action": inspection.headers()["next-action"],
+        },
+        body: inspection.postData()!,
+      },
+    );
+    expect(response).toContain("editing access");
+    expect(writer().calls).toHaveLength(before);
+  } finally {
+    await viewerContext.close();
+  }
+});
+
+test("opening Agenda while a Minutes check is pending discards the earlier result", async ({
+  page,
+}) => {
+  const minutes = "Minutes/2026/MINUTE26102026.pdf";
+  const agenda = "Agenda/2026/AGENDA26102026.pdf";
+  const oldGate = inspectionGate();
+  const nextGate = inspectionGate();
+  setFixture({
+    files: { [minutes]: "minutes PDF", [agenda]: "agenda PDF" },
+    inspections: {
+      [minutes]: [{ gate: oldGate.path }],
+      [agenda]: [{ gate: nextGate.path }],
+    },
+  });
+  try {
+    await signIn(page);
+    await page.goto(
+      `/admin/content/documents/new?office=${office}&type=minutes`,
+    );
+    await page.getByLabel("Date", { exact: true }).fill("2026-10-26");
+    await expect.poll(() => inspectionCount(minutes)).toBe(1);
+    await page.goto(
+      `/admin/content/documents/new?office=${office}&type=agenda`,
+    );
+    await page.getByLabel("Date", { exact: true }).fill("2026-10-26");
+    await expect(
+      page.getByLabel("Destination PDF", { exact: true }),
+    ).toHaveText(agenda);
+    oldGate.release();
+    await expect.poll(() => inspectionCount(agenda)).toBe(1);
+    await expect(
+      page.locator('input[name="archive_checked_path"]'),
+    ).toHaveValue("");
+    await expect(
+      page.getByRole("button", { name: "Save record", exact: true }),
+    ).toBeDisabled();
+    nextGate.release();
+    await archiveReady(page);
+    await expect(
+      page.locator('input[name="archive_checked_path"]'),
+    ).toHaveValue(agenda);
+    expect(mutations()).toEqual([]);
+  } finally {
+    oldGate.release();
+    nextGate.release();
+  }
+});
+
+test("a legacy number without an attachment can explicitly save without an archive PDF", async ({
+  page,
+}) => {
+  setFixture({
+    records: {
+      [resolution]: {
+        number: "AO #2-2026",
+        pdf_url: null,
+        archive_path: null,
+      },
+    },
+  });
+  await signIn(page);
+  await page.goto(edit());
+  await expect(page.locator('input[name="archive_check_status"]')).toHaveValue(
+    "invalid",
+  );
+  await expect(
+    page.getByRole("button", { name: "Save record", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("link", { name: "View current PDF", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("checkbox", { name: "Save without an archive PDF", exact: true })
+    .check();
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Corrected legacy-number title");
+  await expect(page.locator('input[name="archive_operation"]')).toHaveValue(
+    "keep",
+  );
+  await expect(page.locator('input[name="archive_checked_path"]')).toHaveValue(
+    "",
+  );
+  await save(page);
+  expect(writer().saved.find((row) => row.id === resolution)).toMatchObject({
+    number: "AO #2-2026",
+    year: 2026,
+  });
+  expect(writer().calls).toEqual([]);
+  await page.goto(edit());
+  await expect(
+    page.getByRole("link", { name: "View current PDF", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText("Current archive PDF:");
+});
+
+test("an explicit Keep current attachment choice survives a failed Save and automatic recheck", async ({
+  page,
+}) => {
+  setFixture({
+    databaseConflictOnce: true,
+    files: { [target]: "alternative canonical PDF" },
+  });
+  await signIn(page);
+  await page.goto(edit());
+  await archiveReady(page);
+  const before = writer().files[target].revision;
+  const keep = page.getByRole("checkbox", {
+    name: "Keep current attachment",
     exact: true,
   });
-  await expect(check).toBeDisabled();
-  await check.evaluate((button) => {
-    button.closest("fieldset")!.disabled = false;
-  });
-  await check.click();
+  await keep.check();
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Corrected title with original PDF");
+  await page.getByRole("button", { name: "Save record", exact: true }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText(
-    "editing access",
+    /changed|no longer exists/,
   );
-  expect(writer().calls).toEqual([]);
+  await expect.poll(() => inspectionCount(target)).toBe(2);
+  await expect(keep).toBeChecked();
+  await archiveReady(page);
+  await expect(page.locator('input[name="archive_operation"]')).toHaveValue(
+    "keep",
+  );
+  await expect(page.locator('input[name="archive_checked_path"]')).toHaveValue(
+    "",
+  );
+  await save(page);
+  expect(mutations()).toEqual([]);
+  expect(writer().files[target].revision).toBe(before);
+  expect(
+    writer().saved.find((row) => row.id === resolution)?.archive_path,
+  ).not.toBe(target);
+  await page.goto(edit());
+  await expect(
+    page.getByRole("link", { name: "View current PDF", exact: true }),
+  ).toHaveAttribute("href", oldUrl);
+  await expect(page.locator("main")).not.toContainText("Current archive PDF:");
 });

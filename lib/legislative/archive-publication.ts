@@ -12,32 +12,54 @@ export async function readPublishedArchiveAttachment(
   if (!parsed) return false;
   const sessionDocument =
     parsed.collection === "minutes" || parsed.collection === "agenda";
+  if (!sessionDocument) {
+    // The database checks explicit reservations (including private drafts) and
+    // number/year matches in one snapshot, returning no private row data.
+    const response = await request(
+      `${config.url}/rest/v1/rpc/is_published_numbered_archive_pdf`,
+      {
+        method: "POST",
+        headers: {
+          apikey: config.key,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ p_path: parsed.path }),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (!response.ok)
+      throw new Error("Archive publication status is unavailable.");
+    const published: unknown = await response.json();
+    if (typeof published !== "boolean")
+      throw new Error("Invalid archive publication response.");
+    return published;
+  }
   const params = new URLSearchParams({
-    select: sessionDocument
-      ? "id,archive_path,date,document_type,published,content_scope,deleted_at"
-      : "id,archive_path,year,published,content_scope",
+    select:
+      "id,archive_path,date,document_type,published,content_scope,deleted_at",
     // PostgREST's scalar eq filter treats embedded quotes as literal data.
     // URLSearchParams encodes this already-validated path; do not JSON-quote it.
     archive_path: `eq.${parsed.path}`,
     published: "eq.true",
     content_scope: "eq.legislative",
+    document_type: `eq.${parsed.collection}`,
+    deleted_at: "is.null",
     limit: "1",
   });
-  if (sessionDocument) {
-    params.set("document_type", `eq.${parsed.collection}`);
-    params.set("deleted_at", "is.null");
-    params.append("date", `gte.${parsed.year}-01-01`);
-    params.append("date", `lte.${parsed.year}-12-31`);
-  } else {
-    params.set("year", `eq.${parsed.year}`);
-  }
-  const table = sessionDocument ? "municipal_documents" : parsed.collection;
-  const response = await request(`${config.url}/rest/v1/${table}?${params}`, {
-    headers: { apikey: config.key, Accept: "application/json" },
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(10000),
-  });
+  params.append("date", `gte.${parsed.year}-01-01`);
+  params.append("date", `lte.${parsed.year}-12-31`);
+  const response = await request(
+    `${config.url}/rest/v1/municipal_documents?${params}`,
+    {
+      headers: { apikey: config.key, Accept: "application/json" },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    },
+  );
   if (!response.ok)
     throw new Error("Archive publication status is unavailable.");
   const rows: unknown = await response.json();
@@ -53,10 +75,8 @@ export async function readPublishedArchiveAttachment(
     row.archive_path === parsed.path &&
     row.published === true &&
     row.content_scope === "legislative" &&
-    (sessionDocument
-      ? row.document_type === parsed.collection &&
-        row.deleted_at === null &&
-        archiveDateYear(row.date) === parsed.year
-      : row.year === parsed.year)
+    row.document_type === parsed.collection &&
+    row.deleted_at === null &&
+    archiveDateYear(row.date) === parsed.year
   );
 }

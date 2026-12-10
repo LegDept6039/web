@@ -1,6 +1,9 @@
 "use client";
 import { LegislativeFields } from "@/components/admin/LegislativeFields";
-import { PdfAttachment } from "@/components/admin/PdfAttachment";
+import {
+  PdfAttachment,
+  type ArchiveAttachmentReadiness,
+} from "@/components/admin/PdfAttachment";
 import { PDF_LIMIT } from "@/lib/admin/document-pdf-validation";
 import {
   emptyOptions,
@@ -33,7 +36,14 @@ import { definitions, type Collection } from "@/lib/content/schema";
 import { label } from "@/lib/admin/content";
 import { saveContent, deleteContent } from "./actions";
 import { inspectArchivePdf } from "./archive-actions";
-import { archiveCollectionForRecord } from "@/lib/legislative/archive-path";
+import {
+  archiveCollectionForRecord,
+  expectedArchiveDocumentPath,
+} from "@/lib/legislative/archive-path";
+import {
+  documentNumberForEditor,
+  documentNumberForSave,
+} from "@/lib/legislative/document-number";
 const RichTextEditor = dynamic(
   () => import("@/components/admin/RichTextEditor"),
   { ssr: false },
@@ -90,7 +100,9 @@ export function ContentForm({
   const rich = useRef(initialRich);
   const selectedFiles = useRef<Record<string, File>>({});
   const [documentNumber, setDocumentNumber] = useState(
-    String(row.number || ""),
+    collection === "resolutions" || collection === "ordinances"
+      ? documentNumberForEditor(row.number, row.year)
+      : String(row.number || ""),
   );
   const [documentYear, setDocumentYear] = useState(String(row.year || ""));
   const [documentDate, setDocumentDate] = useState(String(row.date || ""));
@@ -101,10 +113,42 @@ export function ContentForm({
     archiveUploadsEnabled && scope === "legislative"
       ? archiveCollectionForRecord(collection, archiveDocumentType)
       : undefined;
+  let archiveDestination = "";
+  if (archiveCollection) {
+    try {
+      archiveDestination = expectedArchiveDocumentPath(
+        archiveCollection,
+        Number(
+          collection === "documents" ? documentDate.slice(0, 4) : documentYear,
+        ),
+        collection === "documents" ? documentDate : documentNumber,
+      );
+    } catch {
+      // The attachment controls explain invalid identity fields beside the picker.
+    }
+  }
+  const [archiveReadiness, setArchiveReadiness] =
+    useState<ArchiveAttachmentReadiness>();
+  const [archiveCheckVersion, setArchiveCheckVersion] = useState(0);
+  const archiveReady =
+    !archiveCollection ||
+    (archiveReadiness?.destination === archiveDestination &&
+      archiveReadiness.ready);
+  const [archiveSubmitError, setArchiveSubmitError] = useState("");
   const galleryFiles = useRef<File[]>([]);
   const [uploadStatus, setUploadStatus] = useState("");
   const [error, action, pending] = useActionState(
     async (state: string, form: FormData) => {
+      if (archiveCollection && form.get("archive_check_status") !== "ready")
+        return (
+          archiveReadiness?.message ||
+          "Wait for the archive PDF check before saving."
+        );
+      if (collection === "resolutions" || collection === "ordinances")
+        form.set(
+          "number",
+          documentNumberForSave(form.get("number"), form.get("year"), row),
+        );
       if (["news", "programs", "services"].includes(collection)) {
         try {
           const doc = validateRichText(rich.current, true);
@@ -257,6 +301,10 @@ export function ContentForm({
       }
       const result = await saveContent(state, form);
       setUploadStatus("");
+      if (result && archiveCollection) {
+        setArchiveReadiness(undefined);
+        setArchiveCheckVersion((version) => version + 1);
+      }
       return result;
     },
     "",
@@ -299,6 +347,23 @@ export function ContentForm({
       <form
         className={`staff-form staff-card${collection === "departments" ? " department-edit-form" : legislativeOfficial ? " profile-edit-form" : ""}`}
         action={action}
+        onSubmit={(event) => {
+          if (!archiveCollection) return;
+          const status = event.currentTarget.elements.namedItem(
+            "archive_check_status",
+          );
+          if (
+            !archiveReady ||
+            !(status instanceof HTMLInputElement) ||
+            status.value !== "ready"
+          ) {
+            event.preventDefault();
+            setArchiveSubmitError(
+              archiveReadiness?.message ||
+                "Wait for the archive PDF check before saving.",
+            );
+          }
+        }}
         onReset={
           ["contacts", "services"].includes(collection) ||
           (scope === "legislative" && isDocumentCollection(collection))
@@ -568,8 +633,13 @@ export function ContentForm({
                 row[collection === "documents" ? "file_url" : "pdf_url"] || "",
               )}
               onFileChange={(file) => {
+                setArchiveReadiness(undefined);
                 if (file) selectedFiles.current.document_pdf = file;
                 else delete selectedFiles.current.document_pdf;
+              }}
+              onReadinessChange={(readiness) => {
+                setArchiveReadiness(readiness);
+                setArchiveSubmitError("");
               }}
               archive={
                 archiveCollection
@@ -584,6 +654,9 @@ export function ContentForm({
                           ? documentDate.slice(0, 4)
                           : documentYear,
                       currentPath: String(row.archive_path || ""),
+                      enabled: canWrite,
+                      choiceIdentity: `${original}:${selectedOffice}:${String(row.updated_at || "")}`,
+                      identity: `${original}:${selectedOffice}:${String(row.updated_at || "")}:${archiveCheckVersion}`,
                       inspect: async () => {
                         const form = new FormData();
                         form.set("collection", collection);
@@ -791,8 +864,12 @@ export function ContentForm({
           </p>
         )}
         {uploadStatus && <p role="status">{uploadStatus}</p>}
+        {archiveSubmitError && <p role="alert">{archiveSubmitError}</p>}
         {canWrite && (
-          <button className="button button-blue" disabled={pending}>
+          <button
+            className="button button-blue"
+            disabled={pending || !archiveReady}
+          >
             {pending ? "Saving..." : "Save record"}
           </button>
         )}

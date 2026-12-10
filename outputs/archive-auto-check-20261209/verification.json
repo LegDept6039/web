@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-09",
+  "scope": "Local automatic archive checks and separate number/year editor",
+  "deployed": false,
+  "behavior": [
+    "Automatic debounced destination check; no separate Check or Link buttons",
+    "Save record attaches an existing PDF or uploads the selected PDF",
+    "Replacement requires confirmation tied to the destination, selected file and current revision",
+    "Late inspection results cannot authorize a different destination",
+    "Explicit keep/omit choice survives a failed Save while inspection and replacement confirmation refresh",
+    "Unsupported legacy numbering can explicitly save without an archive PDF",
+    "Unchanged legacy number references remain unchanged in storage"
+  ],
+  "validation": {
+    "productionBuild": "passed after final application changes",
+    "typecheck": "passed",
+    "focusedEslint": "passed",
+    "focusedPrettier": "passed",
+    "dataAndProtocol": {
+      "passed": 25,
+      "files": [
+        "tests/data/archive-upload.spec.ts",
+        "tests/data/archive-path.spec.ts",
+        "tests/data/document-number.spec.ts"
+      ]
+    },
+    "archiveBrowser": {
+      "uniqueCases": 56,
+      "finalBuildFullRun": { "passed": 52, "failed": 4 },
+      "correctedFocusedRerun": { "passed": 4, "failed": 0 },
+      "note": "The four failures were viewer replay using API cookie handling and a retry test that reinitialized fixture timestamps, each on desktop/mobile. Corrected browser-session replay and a one-shot fixture conflict passed without application changes. This was not one all-green full run."
+    },
+    "ordinaryEditorBrowser": {
+      "uniqueCases": 4,
+      "initialRun": { "passed": 3, "failed": 1 },
+      "focusedRerun": { "passed": 1, "failed": 0 },
+      "note": "Initial desktop ordinance case redirected to login before opening the form. The same unchanged case passed on a fresh run; no application authentication changes were made."
+    },
+    "independentReview": "Two identified optional-attachment and failed-save-choice issues fixed and re-reviewed; no remaining concrete issue found"
+  },
+  "screenshots": [
+    "existing-pdf-desktop.png",
+    "existing-pdf-mobile.png"
+  ],
+  "visualReview": "Desktop and mobile automatic existing-PDF states are readable, number and year are separate, and no Check or Link buttons remain. These are local fixture records.",
+  "liveWrites": false,
+  "handoff": "Commit/push and deploy this UX change to the existing Preview branch before continuing actual 221/232 CMS Save checks. Existing services and Ready Preview deployment predate this UX change."
+}

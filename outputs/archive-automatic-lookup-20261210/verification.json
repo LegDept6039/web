@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Manila",
+  "branch": "preview/resolution-221-pdf-20261203",
+  "baseCommit": "5edb407",
+  "status": "local implementation verified; hosted042publicationfunctionavailable; Previewapplicationdeploymentpending",
+  "userConfirmedFolder": "Resolution/2026",
+  "behavior": {
+    "example": "001 or 001-2026, year 2026 => Resolution/2026/RN0012026.pdf",
+    "leadingZeros": "preserved exactly; never padded or removed",
+    "collections": [
+      "resolutions",
+      "ordinances"
+    ],
+    "discovery": "read time, anonymous uncached HEAD; no CMS edit or save required",
+    "laterFile": "discovered on the next public detail refresh",
+    "explicitPath": "authoritative; invalid nonempty paths never fall through",
+    "missingOrUnavailableFile": "retain legacy link or normal missing attachment state",
+    "privateReservation": "deny when an explicit binding has no eligible published Legislative owner",
+    "publicExplicitPrecedence": "existing published explicit authorization is retained; records deriving the same public path may share the PDF",
+    "duplicateAutomaticMatches": "deny unless exactly one published Legislative row derives an otherwise unreserved path",
+    "minutesAgenda": "retain explicit attachment behavior"
+  },
+  "migration": {
+    "file": "supabase/migrations/202612100042_automatic_numbered_archive_lookup.sql",
+    "order": "after already-applied 041; do not reapply 040 or 041",
+    "effects": "two functions and four targeted indexes",
+    "authorization": "boolean-only SECURITY DEFINER publication function, empty search_path, narrow anon/authenticated execute grants, no privileged key in application",
+    "preserves": [
+      "content",
+      "archive bindings",
+      "legacy URLs",
+      "publication flags",
+      "ownership",
+      "timestamps",
+      "RLS policies",
+      "triggers"
+    ],
+    "hostedApplied": null,
+    "backfill": false,
+    "hostedPublicationFunctionAvailable": true,
+    "hostedFunctionEvidence": "hosted-rpc-presence.json",
+    "verificationLimit": "Boolean RPC availability confirmed; complete index metadata and migration history not independently inspected"
+  },
+  "checks": [
+    {
+      "command": "npm.cmd run build",
+      "result": "passed",
+      "includes": [
+        "Turbopack build",
+        "TypeScript",
+        "route generation"
+      ]
+    },
+    {
+      "command": "npx.cmd playwright test --config playwright.data.config.ts tests/data/archive-path.spec.ts tests/data/archive-reader.spec.ts tests/data/document-number.spec.ts",
+      "result": "passed",
+      "passed": 19
+    },
+    {
+      "command": "npx.cmd playwright test --config playwright.data.config.ts tests/data/automatic-numbered-archive.spec.ts",
+      "result": "passed",
+      "passed": 8,
+      "database": "isolated PGlite with real migrations and anon/authenticated RLS roles"
+    },
+    {
+      "command": "npx.cmd playwright test --config playwright.automatic-archive.config.ts",
+      "result": "passed",
+      "passed": 14,
+      "duration": "1.5m",
+      "devices": [
+        "desktop",
+        "mobile"
+      ]
+    },
+    {
+      "command": "npx.cmd playwright test --config playwright.archive-path.config.ts",
+      "result": "passed",
+      "passed": 8,
+      "duration": "1.4m",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "environments": [
+        "Preview",
+        "changed Preview origin",
+        "Production"
+      ]
+    },
+    {
+      "scope": "automatic-discovery screenshot case, focused rerun",
+      "result": "passed",
+      "passed": 2,
+      "duration": "1.1m",
+      "notes": "native PDF paint wait; capture-only cleanup subsequently linted, not rerun"
+    },
+    {
+      "scope": "focused ESLint for changed helpers, public pages, fixture, config and tests",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "visualReview": {
+    "screenshots": [
+      "resolution-desktop.png",
+      "resolution-mobile.png",
+      "ordinance-desktop.png",
+      "ordinance-mobile.png"
+    ],
+    "observations": [
+      "sample PDF visibly rendered on desktop and mobile",
+      "leading-zero reference preserved",
+      "mobile metadata stacks without horizontal overflow",
+      "open-in-new-tab guidance and legacy attachment link retained"
+    ],
+    "captureLimit": "saved captures retain a focus/skip-link artifact; final screenshot-only cleanup was linted without another browser pass",
+    "liveNasCapture": false
+  },
+  "testServerCleanup": "only owned Next test-server PIDs were stopped after all tests reported pass to complete Windows Playwright teardown",
+  "independentReview": "no private/draft/Executive exposure or fail-open behavior found; existing shared public explicit path semantics documented",
+  "hostedChanges": {
+    "databaseWrites": false,
+    "nasWrites": false,
+    "previewDeployment": false,
+    "productionChanges": false
+  },
+  "nextStep": "Obtain explicit authorization to push the reviewed existing Preview branch, deploy and verify automatic matching against real published unbound records",
+  "hostedSchemaWritesByAssistant": false
+}

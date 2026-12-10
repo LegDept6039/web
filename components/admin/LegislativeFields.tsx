@@ -4,6 +4,7 @@ import { termDisplayName, termForDate } from "@/lib/legislative/terms";
 import { useId, useState } from "react";
 import { COMMITTEE_DESCRIPTION_MAX_LENGTH } from "@/lib/legislative/config";
 import { documentApprovalMode } from "@/lib/legislative/approval";
+import { documentNumberForEditor } from "@/lib/legislative/document-number";
 import {
   archiveDocumentPath,
   archiveFilename as savedArchiveFilename,
@@ -182,7 +183,12 @@ export function LegislativeFields({
         name={name}
         type={type}
         required={required}
-        defaultValue={String(row[name] || "")}
+        defaultValue={
+          name === "number" &&
+          (collection === "resolutions" || collection === "ordinances")
+            ? documentNumberForEditor(row.number, row.year)
+            : String(row[name] || "")
+        }
         onChange={
           type === "date"
             ? (e) => setRecordDate(e.target.value)
@@ -330,6 +336,9 @@ export function LegislativeFields({
         {termControl}
         {input("title", "Title")}
         {input("number", "Document Number")}
+        <p className="staff-note">
+          Enter the number only; enter its year in Year.
+        </p>
         <label>
           Approval method
           <select

@@ -255,64 +255,42 @@ test("configured Production and Preview links fail closed across type/year or wi
     ).toBeUndefined();
 });
 
-test("public publication lookup uses anonymous, current, narrowly filtered rows", async () => {
+test("numbered publication lookup uses a live anonymous boolean RPC", async () => {
   const path = "Resolution/2026/RN2212026.pdf";
   const config = {
     url: "https://fixture.supabase.test",
     key: "sb_publishable_test",
   };
-  const row = {
-    id: "resolution",
-    archive_path: path,
-    year: 2026,
-    published: true,
-    content_scope: "legislative",
-  };
   const calls: { url: URL; init: RequestInit }[] = [];
-  let rows: unknown[] = [row];
+  let published = true;
   const fetcher: ContentFetch = async (url, init) => {
     calls.push({ url: new URL(url), init });
-    return Response.json(rows);
+    return Response.json(published);
   };
   expect(await readPublishedArchiveAttachment(path, config, fetcher)).toBe(
     true,
   );
-  rows = [];
+  published = false;
   expect(await readPublishedArchiveAttachment(path, config, fetcher)).toBe(
     false,
   );
-  for (const change of [
-    { published: false },
-    { content_scope: "executive" },
-    { year: 2025 },
-    { archive_path: "Resolution/2026/Other.pdf" },
-  ]) {
-    rows = [{ ...row, ...change }];
-    expect(await readPublishedArchiveAttachment(path, config, fetcher)).toBe(
-      false,
-    );
-  }
-  expect(calls).toHaveLength(6);
+  expect(calls).toHaveLength(2);
   for (const { url, init } of calls) {
-    expect(url.pathname).toBe("/rest/v1/resolutions");
-    expect(url.searchParams.get("archive_path")).toBe(`eq.${path}`);
-    expect(url.searchParams.get("published")).toBe("eq.true");
-    expect(url.searchParams.get("content_scope")).toBe("eq.legislative");
-    expect(url.searchParams.get("year")).toBe("eq.2026");
-    expect(url.searchParams.get("limit")).toBe("1");
-    expect(url.searchParams.get("select")).not.toMatch(
-      /summary|pdf_url|author/,
-    );
+    expect(url.pathname).toBe("/rest/v1/rpc/is_published_numbered_archive_pdf");
+    expect(url.search).toBe("");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ p_path: path });
     expect(init.cache).toBe("no-store");
     expect(init.redirect).toBe("error");
     const headers = new Headers(init.headers);
     expect(headers.get("apikey")).toBe(config.key);
+    expect(headers.get("content-type")).toBe("application/json");
     expect(headers.has("authorization")).toBe(false);
     expect(headers.has("cookie")).toBe(false);
   }
 });
 
-test("publication equality finds literal stored paths, including spaces and parentheses, without removing quotes", async () => {
+test("numbered publication sends each literal path exactly once without adding quotes or guessing filenames", async () => {
   const config = {
     url: "https://fixture.supabase.test",
     key: "sb_publishable_test",
@@ -322,72 +300,23 @@ test("publication equality finds literal stored paths, including spaces and pare
     ["resolutions", "Resolution/2026/Council copy (1).pdf"],
     ["ordinances", "Ordinance/2025/Annual budget (final)_001.PDF"],
   ] as const;
-  const records = examples.map(([collection, path], index) => ({
-    collection,
-    id: `published-${index}`,
-    archive_path: path,
-    year: Number(path.split("/")[1]),
-    published: true,
-    content_scope: "legislative",
-  }));
-  const calls: URL[] = [];
-  const fetcher: ContentFetch = async (input) => {
-    const url = new URL(input);
-    calls.push(url);
-    const collection = url.pathname.split("/").at(-1);
-    // Equality values are literal after "eq.". In particular, surrounding
-    // JSON quotes must never be silently stripped by this test transport.
-    const matching = records.filter(
-      (row) =>
-        row.collection === collection &&
-        (["archive_path", "year", "published", "content_scope"] as const).every(
-          (column) => url.searchParams.get(column) === `eq.${row[column]}`,
-        ),
-    );
-    return Response.json(
-      matching.slice(0, Number(url.searchParams.get("limit"))),
-    );
+  const calls: { url: URL; body: unknown }[] = [];
+  const fetcher: ContentFetch = async (input, init) => {
+    calls.push({ url: new URL(input), body: JSON.parse(String(init.body)) });
+    return Response.json(true);
   };
-  for (const [collection, path] of examples) {
+  for (const [, path] of examples) {
     expect(
       await readPublishedArchiveAttachment(path, config, fetcher),
       path,
     ).toBe(true);
     const sent = calls.at(-1)!;
-    expect(sent.pathname).toBe(`/rest/v1/${collection}`);
-    expect(sent.searchParams.get("archive_path")).toBe(`eq.${path}`);
-    expect(sent.searchParams.getAll("archive_path")).toHaveLength(1);
-    expect([...sent.searchParams.keys()].sort()).toEqual([
-      "archive_path",
-      "content_scope",
-      "limit",
-      "published",
-      "select",
-      "year",
-    ]);
-    expect(sent.search).not.toContain("%22");
-    if (path.includes(" ")) {
-      expect(sent.search).toContain("+");
-      expect(sent.search).toContain("%28");
-      expect(sent.search).toContain("%29");
-    }
-  }
-  const path = examples[0][1];
-  const quoted = new URL(calls[0]);
-  quoted.searchParams.set("archive_path", `eq.${JSON.stringify(path)}`);
-  expect(await (await fetcher(quoted.href, {})).json()).toEqual([]);
-  const original = { ...records[0] };
-  for (const change of [
-    { published: false },
-    { content_scope: "executive" },
-    { year: 2025 },
-    { archive_path: "Resolution/2026/Other.pdf" },
-  ]) {
-    Object.assign(records[0], original, change);
-    expect(await readPublishedArchiveAttachment(path, config, fetcher)).toBe(
-      false,
+    expect(sent.url.pathname).toBe(
+      "/rest/v1/rpc/is_published_numbered_archive_pdf",
     );
+    expect(sent.body).toEqual({ p_path: path });
   }
+  expect(calls).toHaveLength(examples.length);
 });
 
 test("unsafe paths and unavailable or malformed publication responses fail closed", async () => {
@@ -410,7 +339,10 @@ test("unsafe paths and unavailable or malformed publication responses fail close
   expect(calls).toBe(0);
   for (const response of [
     new Response("unavailable", { status: 503 }),
+    Response.json({ code: "PGRST202" }, { status: 404 }),
     Response.json({ published: true }),
+    Response.json("true"),
+    Response.json(null),
     Response.json([null]),
     Response.json([{}, {}]),
   ])
