@@ -1,0 +1,44 @@
+{
+  "scope": "Read-only anonymous HTTP checks after operator Preview environment update and redeployment; no production, deployment, database, service or file changes",
+  "dateUtc": "2026-12-07",
+  "previewOrigin": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app",
+  "readerOrigin": "https://logging-disposal-grade-gospel.trycloudflare.com",
+  "method": "curl.exe --disable first, IPv4, no cookies or authentication supplied, connect-timeout 6 seconds, max-time 9 seconds; default curl configuration disabled",
+  "previewDetail": {
+    "observedAtUtc": "2026-12-07T06:02:09Z",
+    "recordId": "fb491691-4cc8-4dcb-a108-fa931720a8f3",
+    "status": 200,
+    "elapsedSeconds": 1.998900,
+    "iframeSrc": "https://logging-disposal-grade-gospel.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+    "newTabHref": "https://logging-disposal-grade-gospel.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+    "vercelCache": "MISS",
+    "vercelRequestId": "sin1::iad1::55xvr-1796623328574-568df105e06b",
+    "evidenceKind": "HTML source; not a visual browser verification"
+  },
+  "publicationGate221": {
+    "observedAtUtc": "2026-12-07T06:01:39Z",
+    "status": 200,
+    "elapsedSeconds": 3.063882,
+    "body": {"published": true, "path": "Resolution/2026/RN2212026.pdf"},
+    "contentType": "application/json",
+    "cacheControl": "no-store, max-age=0",
+    "cdnCacheControl": "no-store",
+    "age": "0",
+    "vercelCache": "MISS",
+    "vercelRequestId": "sin1::iad1::s2kj2-1796623298099-d5827f3e9f43"
+  },
+  "readerChecks": [
+    {"path": "/", "observedAtUtc": "2026-12-07T06:02:07Z", "status": 404, "elapsedSeconds": 1.026084, "cacheControl": "no-store", "cloudflareCache": "DYNAMIC"},
+    {"path": "/Resolution/2026/Unattached.pdf", "observedAtUtc": "2026-12-07T06:02:42Z", "status": 404, "elapsedSeconds": 0.372023, "cacheControl": "no-store", "cloudflareCache": "DYNAMIC"},
+    {"path": "/Resolution/2026/RN2212026.pdf", "range": "bytes=0-4", "httpResponseReceived": false, "curlExit": 28, "elapsedSeconds": 6.005199, "result": "Connection timeout; PDF bytes, MIME and range response not verified by this client"},
+    {"path": "/Resolution/2026/", "httpResponseReceived": false, "curlExit": 28, "elapsedSeconds": 6.004737, "result": "Connection timeout; denial not verified by this client"},
+    {"path": "/Resolution/2026/RN2322026.pdf", "httpResponseReceived": false, "curlExit": 28, "elapsedSeconds": 6.010999, "result": "Connection timeout; denial not verified by this client"}
+  ],
+  "limitations": [
+    "These are individual HTTP request timings, not homepage-to-rows or record-readability navigation benchmarks.",
+    "Network approval was necessary: the initial sandbox batch returned curl exit 7 and HTTP 000 for both Vercel and the tunnel.",
+    "An initial approved batch verified the same Preview iframe/gate and reader root 404, while remaining reader paths hit four-second connection timeouts. One bounded retry with default curl configuration disabled produced the results above; no further retries performed.",
+    "A live browser surface was not available to this agent. Embedded PDF readability and mobile behavior remain unverified in this check.",
+    "HTTP headers do not identify the deployment commit; the known existing-commit redeployment is operator-reported separately."
+  ]
+}

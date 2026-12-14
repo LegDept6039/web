@@ -22,6 +22,12 @@ import { definitions } from "@/lib/content/schema";
 import { isBarangayAffairsOffice } from "@/lib/barangays/permissions";
 import { validateNewsBarangay } from "@/lib/barangays/news";
 import { departmentHeadPhotoVisibility } from "@/lib/admin/department-photo-visibility";
+import { archiveCollectionForRecord } from "@/lib/legislative/archive-path";
+import { archiveUploadConfig } from "@/lib/legislative/archive-upload-config";
+import {
+  archiveAttachmentOperation,
+  prepareArchiveAttachment,
+} from "@/lib/admin/archive-upload";
 
 export async function saveContent(
   _state: string,
@@ -138,6 +144,9 @@ export async function saveContent(
     if (
       result.error ||
       !existing ||
+      (scope === "legislative" &&
+        collection === "documents" &&
+        existing.deleted_at != null) ||
       !contentAllowed(context, collection, existing, "write")
     )
       return "This record is unavailable or you do not have editing access.";
@@ -208,6 +217,32 @@ export async function saveContent(
   }
   let row: Record<string, unknown>;
   try {
+    const archiveDocument =
+      scope === "legislative" &&
+      Boolean(
+        archiveCollectionForRecord(
+          collection,
+          existing?.document_type || form.get("document_type"),
+        ),
+      );
+    if (archiveDocument && archiveUploadConfig(process.env)) {
+      // Old form clients may still submit a filename. New bindings always use
+      // the trusted type/date or number/year plus the authenticated file check.
+      form.delete("archive_filename");
+      if (!form.has("archive_operation"))
+        form.set(
+          "archive_operation",
+          form.get("document_upload_path") ? "upload" : "keep",
+        );
+    }
+    if (form.has("archive_operation")) {
+      const operation = archiveAttachmentOperation(form);
+      if (
+        operation !== "keep" &&
+        (!archiveDocument || !archiveUploadConfig(process.env))
+      )
+        return "Archive uploads are not configured for this record. Your previous attachment has been kept.";
+    }
     row =
       scope === "legislative" && usesLegislativeFields(collection)
         ? parseLegislative(collection, form, existing)
@@ -458,12 +493,40 @@ export async function saveContent(
     row.short_name ||= "";
   }
   let documentPdf: Awaited<ReturnType<typeof uploadDocumentPdf>> | undefined;
+  let archivePdf: Awaited<ReturnType<typeof prepareArchiveAttachment>>;
   if (scope === "legislative" && isDocumentCollection(collection)) {
     const column = collection === "documents" ? "file_url" : "pdf_url";
     row[column] =
       existing?.[column] || (collection === "documents" ? "" : null);
     const stagedPath = String(form.get("document_upload_path") || "");
-    if (stagedPath) {
+    if (
+      archiveCollectionForRecord(collection, row.document_type) &&
+      form.has("archive_operation")
+    ) {
+      if (!office) return "Choose a Legislative office.";
+      // Reject a stale form before changing any file, then retain the final
+      // optimistic database check for races occurring during the upload.
+      if (
+        existing &&
+        String(existing.updated_at) !== String(form.get("updated_at"))
+      )
+        return "This record changed. Reload before saving; your previous attachment has been kept.";
+      try {
+        archivePdf = await prepareArchiveAttachment(
+          client,
+          context.user.id,
+          office,
+          collection,
+          row,
+          form,
+        );
+        if (archivePdf) row.archive_path = archivePdf.path;
+      } catch (error) {
+        return error instanceof Error
+          ? error.message
+          : "Archive PDF upload failed. Your previous attachment has been kept.";
+      }
+    } else if (stagedPath) {
       if (!office) return "Choose a Legislative office.";
       try {
         documentPdf = await uploadDocumentPdf(
@@ -479,14 +542,36 @@ export async function saveContent(
       }
     }
   }
-  const result = original
-    ? await client
-        .from(definition.table)
-        .update(row)
-        .eq(definition.key, original)
-        .eq("updated_at", String(form.get("updated_at")))
-        .select(definition.key)
-    : await client.from(definition.table).insert(row).select(definition.key);
+  const writeRecord = () =>
+    original
+      ? client
+          .from(definition.table)
+          .update(row)
+          .eq(definition.key, original)
+          .eq("updated_at", String(form.get("updated_at")))
+          .select(definition.key)
+      : client.from(definition.table).insert(row).select(definition.key);
+  let result: Awaited<ReturnType<typeof writeRecord>>;
+  try {
+    result = await writeRecord();
+  } catch {
+    if (archivePdf?.uploadId)
+      return `The database save could not be confirmed. Archive upload ${archivePdf.uploadId} is pending and the PDF is temporarily unavailable. Reload the record and ask the administrator to verify it before retrying.`;
+    return "The database save could not be confirmed. Reload the record before trying again.";
+  }
+  if (
+    result.error &&
+    archivePdf?.uploadId &&
+    (!result.error.code || result.status >= 500 || result.status === 0)
+  )
+    return `The database save could not be confirmed. Archive upload ${archivePdf.uploadId} is pending and the PDF is temporarily unavailable. Reload the record and ask the administrator to verify it before retrying.`;
+  if ((result.error || !result.data?.length) && archivePdf) {
+    try {
+      await archivePdf.rollback();
+    } catch {
+      return `The record was not saved. Ask the administrator to recover archive upload ${archivePdf.uploadId || "pending"} before retrying. Existing files are retained for recovery.`;
+    }
+  }
   if ((result.error || !result.data?.length) && serviceForm?.uploadedPath)
     await client.storage
       .from("municipal-service-forms")
@@ -515,6 +600,12 @@ export async function saveContent(
     return result.error.message;
   if (result.error?.code === "23505" && collection === "committees")
     return "This master committee already has a composition for that term. Open the existing record from Committees.";
+  if (
+    result.error?.code === "23505" &&
+    collection === "documents" &&
+    archivePdf
+  )
+    return "This date-based archive PDF was just linked to another record. Your previous attachment has been kept; edit the existing record instead.";
   if (result.error)
     return (
       saveError(result.error.code) ||
@@ -527,6 +618,13 @@ export async function saveContent(
   if (!result.data?.length)
     return "This record changed or your access was removed. Reload before saving.";
   revalidatePath("/", "layout");
+  if (archivePdf) {
+    try {
+      await archivePdf.finalize();
+    } catch {
+      return `The record and PDF were saved, but archive upload ${archivePdf.uploadId || "pending"} needs finalization. Reload this record and ask the administrator to finalize it before replacing this PDF again.`;
+    }
+  }
   const destination =
     collection === "departments" && row.parent_department_id
       ? "/admin/branches"

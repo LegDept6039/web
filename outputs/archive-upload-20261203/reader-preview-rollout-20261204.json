@@ -1,0 +1,190 @@
+{
+  "scope": "Preview rollout and anonymous read-only checks; no production deployment or content writes",
+  "timezone": "Asia/Manila",
+  "readerOrigin": "https://sms-charm-clarity-forms.trycloudflare.com",
+  "operatorConfirmed": {
+    "readerLoopback": "127.0.0.1:8765",
+    "readerPublicationEndpoint": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/api/archive/published",
+    "ubuntuArchitecture": "x86_64",
+    "cloudflaredInstalledVersion": "2026.12.0",
+    "archiveBaseUrlInitiallyAbsent": true,
+    "archiveBaseUrlSavedForPreview": true,
+    "downloadedReaderPublicationVerifierReturnedTrue": true,
+    "readerRestartedWithVerifiedPublicationUrl": true,
+    "existingUbuntuReaderTunnelKeptRunning": true,
+    "archiveMount": {
+      "automountController": "autofs rw,relatime",
+      "actualSynologyFilesystem": "cifs ro,relatime",
+      "source": "Operator-provided findmnt output"
+    },
+    "archiveDirectories": {
+      "paths": ["/mnt/archive", "/mnt/archive/Resolution", "/mnt/archive/Ordinance", "/mnt/archive/Resolution/2026"],
+      "modeForEach": "drwxr-xr-x",
+      "ownerForEach": "root",
+      "groupForEach": "root",
+      "source": "Operator-provided stat output"
+    }
+  },
+  "operatorProcessInventory": {
+    "windowsPort8766": "Earlier single-PDF Python resolution_server, with its existing deposit-roles-salon-ham tunnel; this is not the new authenticated upload service",
+    "ubuntuPort8765": "Published archive reader, with its separate sms-charm-clarity-forms tunnel",
+    "authenticatedWriterRunning": "Not confirmed; operator inventory does not include it",
+    "ubuntuCloudflaredPort20241": "Operator mentioned this number; exact log line not yet supplied"
+  },
+  "deployment": {
+    "branch": "preview/resolution-221-pdf-20261203",
+    "commit": "5ff0487298575638c23483283be9859a3d4042da",
+    "change": "Empty Preview-only commit to load the newly saved environment variable",
+    "state": "success",
+    "completedAtUtc": "2026-12-04T02:06:26Z",
+    "dashboardUrl": "https://vercel.com/legislativedept6039-2219/legislativedept6039/D9MYevGQXTiwH6e7Vkd7T6db6hGY",
+    "exactUrl": "https://legislativedept6039-cg9a90eif-legislativedept6039-2219.vercel.app",
+    "publicPreviewUrl": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app",
+    "productionMainObservedBeforePush": "f712670d403d44a33894b6d09989a213ff777b55"
+  },
+  "checks": [
+    {
+      "observedAtUtc": "2026-12-04T02:57:36Z",
+      "target": "reader /Resolution/2026/RN2212026.pdf after operator restarted only the reader",
+      "method": "Anonymous IPv4 curl range request; TLS validation retained",
+      "status": 206,
+      "contentType": "application/pdf",
+      "contentRange": "bytes 0-4/1047249",
+      "body": "%PDF-",
+      "contentDisposition": "inline; filename=\"RN2212026.pdf\"",
+      "cacheControl": "no-store",
+      "cloudflareCache": "DYNAMIC"
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:58:40Z",
+      "target": "Reader root, year directory, unbound RN2322026.pdf and unattached Unattached.pdf",
+      "status": 404,
+      "cacheControl": "no-store",
+      "directoryListingExposed": false,
+      "publicationGate232": {"status": 404, "json": {"published": false}}
+    },
+    {
+      "target": "/mnt/archive/Resolution/2026/.RN2212026.pdf.upload-pending",
+      "source": "Operator-provided Ubuntu ls output",
+      "result": "No such file or directory",
+      "markerRemoved": false
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:38:09Z",
+      "target": "Ubuntu loopback reader /Resolution/2026/RN2212026.pdf",
+      "source": "Operator-provided curl output",
+      "requestRange": "bytes=0-4",
+      "status": 503,
+      "server": "PublishedArchive/1.0",
+      "bodyBytes": 0,
+      "cacheControl": "no-store",
+      "retryAfter": "5",
+      "elapsedSeconds": 0.044087
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:24:38Z",
+      "target": "Preview publication check from operator's third Ubuntu terminal using Python urllib and the reader's request headers",
+      "source": "Operator-provided command output",
+      "requestTimeoutSeconds": 15,
+      "elapsedSeconds": 2.29,
+      "status": 200,
+      "json": {
+        "published": true,
+        "path": "Resolution/2026/RN2212026.pdf"
+      },
+      "cacheControl": "no-store, max-age=0",
+      "age": "0",
+      "vercelCache": "MISS"
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:02:20Z",
+      "target": "reader root and /Resolution/2026/ directory",
+      "status": 404,
+      "cacheControl": "no-store",
+      "directoryListingExposed": false
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:07:25Z",
+      "target": "Preview /api/archive/published?path=Resolution/2026/RN2212026.pdf",
+      "status": 200,
+      "json": {
+        "published": true,
+        "path": "Resolution/2026/RN2212026.pdf"
+      },
+      "cacheControl": "no-store, max-age=0",
+      "age": "0",
+      "vercelCache": "MISS"
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:16:18Z",
+      "target": "Preview publication check for the exact Resolution 221 archive path",
+      "status": 200,
+      "published": true,
+      "cacheControl": "no-store, max-age=0"
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:17:45Z",
+      "target": "reader /Resolution/2026/RN2212026.pdf",
+      "requestRange": "bytes=0-4",
+      "status": 503,
+      "bodyBytes": 0,
+      "cacheControl": "no-store",
+      "retryAfter": "5",
+      "method": "Anonymous IPv4 retry after this client's first connection attempt timed out; TLS validation retained"
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:13:27Z",
+      "target": "Preview Resolution 221 detail HTML",
+      "status": 200,
+      "iframeSrc": "https://sms-charm-clarity-forms.trycloudflare.com/Resolution/2026/RN2212026.pdf",
+      "openPdfInNewTabLinkPresent": true,
+      "correctRecordHeadingPresent": true,
+      "emailInputPresent": false,
+      "method": "Anonymous curl; this is HTML evidence, not desktop/mobile browser or PDF readability verification"
+    },
+    {
+      "observedAtUtc": "2026-12-04T02:07:26Z",
+      "target": "reader /Resolution/2026/RN2212026.pdf",
+      "requestRange": "bytes=0-4",
+      "status": 503,
+      "bodyBytes": 0,
+      "cacheControl": "no-store",
+      "retryAfter": "5",
+      "cloudflareCache": "DYNAMIC"
+    }
+  ],
+  "beforeReaderRestartBrowserEvidence": {
+    "report": "hosted-reader-rollout-20261204-browser/hosted-preview-real-records.json",
+    "profiles": ["desktop", "mobile"],
+    "anonymousContexts": true,
+    "resolution221DetailsReadable": true,
+    "resolution221IframeAndNewTabUseNewCanonicalUrl": true,
+    "resolution221PdfStatus": 503,
+    "resolution232DetailsReadable": true,
+    "resolution232AttachmentBehaviorUnchanged": true,
+    "pageErrors": 0,
+    "horizontalOverflow": false,
+    "pdfReadabilityPassed": false,
+    "initialApiPreflightNetworkTimeout": "Recorded separately in hosted-reader-rollout-20261204; browser-only attempt then completed both profiles"
+  },
+  "afterReaderRestartBrowserEvidence": {
+    "report": "hosted-reader-restarted-20261204-browser/hosted-preview-real-records.json",
+    "visualReview": "hosted-reader-restarted-20261204-browser/visual-review-summary.json",
+    "reviewedAtUtc": "2026-12-04T03:02:01Z",
+    "profiles": ["desktop", "mobile emulation"],
+    "anonymousContexts": true,
+    "iframeResponses": "Both HTTP 200 application/pdf",
+    "newTabResponses": "Both HTTP 200 at the exact canonical PDF URL; no email prompts or request credentials",
+    "desktopEmbeddedPdfVisuallyReadable": true,
+    "desktopAndMobileNewTabPdfVisuallyReadable": true,
+    "mobileEmbeddedPdfVisuallyReadable": false,
+    "mobileLimitation": "Blank embedded frame in emulation; the existing new-tab link renders the document",
+    "documentIdentity": "RN2212026.pdf, two pages, Resolution 221 series 2026, session October 19, 2026",
+    "resolution232AttachmentBehaviorUnchanged": true,
+    "pageErrors": 0,
+    "horizontalPageOverflow": false,
+    "rawHarnessResult": "False because Chrome's synthetic PDF popup response omitted a MIME header; raw results retained, with actual iframe MIME and separate visual review"
+  },
+  "readerRecovery": "The downloaded reader's checker returned true; restarting only the running reader with the verified publication URL resolved the remaining 503. The exact reason the prior process disagreed with the standalone checker was not isolated. No guard, marker, file or database value was changed to permit the request.",
+  "remaining": "Resolution 221 now reads anonymously in the desktop embed and desktop/mobile new tabs. Reader mount is read-only; required folders exist as root:root 0755. Check whether a dedicated Synology upload account exists, establish restricted NAS ACLs and a separate writer mount, then verify cross-mount marker visibility and durable atomic operations before enabling uploads. Writer configuration, Resolution 232 binding, and production activation remain incomplete."
+}

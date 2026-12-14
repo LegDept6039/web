@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpRight, ExternalLink, FileText } from "lucide-react";
 import type { LegislativeDocument, MunicipalDocument, Session } from "@/types";
 import { PageHero } from "@/components/shared/ui";
 import { formatDate } from "@/lib/utils";
+import { archiveDateYear, archivePdfUrl } from "@/lib/legislative/archive-path";
 import styles from "./SessionDetail.module.css";
 
 function PassedDocuments({
@@ -84,44 +85,67 @@ function SessionFiles({
 }) {
   return (
     <ul className={styles.files}>
-      {documents.map((document) => (
-        <li key={document.id} className={styles.file}>
-          <div className={styles.fileHeading}>
-            <FileText size={18} aria-hidden="true" />
-            <h3>{document.title}</h3>
-          </div>
-          <time className={styles.fileDate} dateTime={document.date}>
-            {formatDate(document.date)}
-          </time>
-          {document.description && (
-            <p className={styles.preview}>{document.description}</p>
-          )}
-          <div className={styles.fileLinks}>
-            <Link
-              className="text-link"
-              href={`/legislative/documents/${encodeURIComponent(document.id)}`}
-            >
-              View {type}
-              <ArrowUpRight size={14} aria-hidden="true" />
-              <span className="sr-only">: {document.title}</span>
-            </Link>
-            {document.fileUrl && (
-              <a
-                className="text-link"
-                href={document.fileUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open PDF
-                <ExternalLink size={14} aria-hidden="true" />
-                <span className="sr-only">
-                  : {document.title} (opens in a new tab)
-                </span>
-              </a>
+      {documents.map((document) => {
+        const year = archiveDateYear(document.date);
+        const archiveUrl = year
+          ? archivePdfUrl(document.archivePath, type, year, {
+              VERCEL_ENV: process.env.VERCEL_ENV,
+              ARCHIVE_BASE_URL: process.env.ARCHIVE_BASE_URL,
+            })
+          : undefined;
+        return (
+          <li key={document.id} className={styles.file}>
+            <div className={styles.fileHeading}>
+              <FileText size={18} aria-hidden="true" />
+              <h3>{document.title}</h3>
+            </div>
+            <time className={styles.fileDate} dateTime={document.date}>
+              {formatDate(document.date)}
+            </time>
+            {document.description && (
+              <p className={styles.preview}>{document.description}</p>
             )}
-          </div>
-        </li>
-      ))}
+            <div className={styles.fileLinks}>
+              <Link
+                className="text-link"
+                href={`/legislative/documents/${encodeURIComponent(document.id)}`}
+              >
+                View {type}
+                <ArrowUpRight size={14} aria-hidden="true" />
+                <span className="sr-only">: {document.title}</span>
+              </Link>
+              {document.fileUrl && (
+                <a
+                  className="text-link"
+                  href={document.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open PDF
+                  <ExternalLink size={14} aria-hidden="true" />
+                  <span className="sr-only">
+                    : {document.title} (opens in a new tab)
+                  </span>
+                </a>
+              )}
+              {archiveUrl && archiveUrl !== document.fileUrl && (
+                <a
+                  className="text-link"
+                  href={archiveUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {document.fileUrl ? "Open archive PDF" : "Open PDF"}
+                  <ExternalLink size={14} aria-hidden="true" />
+                  <span className="sr-only">
+                    : {document.title} (opens in a new tab)
+                  </span>
+                </a>
+              )}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

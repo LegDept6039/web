@@ -1,0 +1,74 @@
+{
+  "reviewedOn": "2026-12-10",
+  "status": "PASS",
+  "source": "User-supplied SQL result table after user-reported COMMIT run",
+  "sourceSha256": "2e70570391994b038a19e3471ed286f4b1df95c970cfe88b664214bf70cde908",
+  "comparison": "Exact match of all collection/ID/year/old number/new number/archive path values against reviewed-proposal.json",
+  "matchedRows": 212,
+  "groups": [
+    {
+      "collection": "ordinances",
+      "year": 2025,
+      "count": 1
+    },
+    {
+      "collection": "ordinances",
+      "year": 2026,
+      "count": 71
+    },
+    {
+      "collection": "resolutions",
+      "year": 2025,
+      "count": 6
+    },
+    {
+      "collection": "resolutions",
+      "year": 2026,
+      "count": 134
+    }
+  ],
+  "approvedPaddingRows": [
+    {
+      "collection": "ordinances",
+      "id": "coastal-protection",
+      "year": 2025,
+      "oldNumber": "12-2025",
+      "newNumber": "012",
+      "archivePath": null
+    },
+    {
+      "collection": "ordinances",
+      "id": "water-safety",
+      "year": 2026,
+      "oldNumber": "01-2026",
+      "newNumber": "001",
+      "archivePath": null
+    },
+    {
+      "collection": "ordinances",
+      "id": "solid-waste",
+      "year": 2026,
+      "oldNumber": "02-2026",
+      "newNumber": "002",
+      "archivePath": null
+    },
+    {
+      "collection": "ordinances",
+      "id": "local-enterprise",
+      "year": 2026,
+      "oldNumber": "03-2026",
+      "newNumber": "003",
+      "archivePath": null
+    }
+  ],
+  "suffixOnlyRows": 208,
+  "allVerificationPass": true,
+  "allDeclaredCountsMatch": true,
+  "allFinalNumbersThreeDigits": true,
+  "duplicateIds": [],
+  "duplicateFinalNumberYearIdentities": [],
+  "differencesFromReviewedProposal": [],
+  "commitIndependentlyProvenByThisArtifact": false,
+  "limitation": "The result table shows successful checks within the transaction. Persistence after COMMIT requires a separate fresh hosted read.",
+  "hostedWritesPerformedByThisReview": false
+}

@@ -17,6 +17,7 @@ import {
 import { collectionName, label } from "@/lib/admin/content";
 import { ContentForm } from "../../ContentForm";
 import { barangayNewsOptions } from "@/lib/barangays/news-options";
+import { archiveUploadConfig } from "@/lib/legislative/archive-upload-config";
 export default async function NewContent({
   params,
   searchParams,
@@ -166,6 +167,7 @@ export default async function NewContent({
         key={`${collection}:${office || scope}`}
         collection={collection}
         scope={scope}
+        archiveUploadsEnabled={Boolean(archiveUploadConfig(process.env))}
         offices={offices}
         legislativeOptions={options}
         barangayOptions={barangayOptions}

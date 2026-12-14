@@ -16,6 +16,35 @@ Hosted totals are now 74 ordinances and 142 resolutions, including the six preex
 
 The workbook does not supply full document bodies or PDFs. As expressly approved, each imported document uses its **title as the temporary body/summary**, with no PDF attachment. Original title text and line breaks are retained; the workbook's BODY formula labels are not treated as full document text.
 
+## Number-only correction prepared December 10
+
+The operator chose to correct the existing numbers in place rather than delete and reimport documents. The year already has its own column. The proposed maintenance strips only a terminal matching year from a wholly numeric Legislative document number: `001-2026` becomes `001`, retaining its digit string exactly. It also handles matching 2025 suffixes. Already clean numbers, mismatching years, Executive content and special references such as `AO #2-2026` are excluded.
+
+The operator separately approved padding exactly four existing ordinance numbers to three digits. Their current public archive bindings are all null. The script matches these exact IDs, old numbers and years, rather than padding every short number:
+
+| Ordinance ID | Year | Before | After | New automatic PDF destination |
+| --- | ---: | --- | --- | --- |
+| `coastal-protection` | 2025 | `12-2025` | `012` | `Ordinance/2025/ON0122025.pdf` |
+| `water-safety` | 2026 | `01-2026` | `001` | `Ordinance/2026/ON0012026.pdf` |
+| `solid-waste` | 2026 | `02-2026` | `002` | `Ordinance/2026/ON0022026.pdf` |
+| `local-enterprise` | 2026 | `03-2026` | `003` | `Ordinance/2026/ON0032026.pdf` |
+
+An anonymous read-only hosted audit on December 10 found 74 public ordinances and 142 public resolutions. Of these, 212 match the correction: 1 ordinance from 2025, 71 ordinances from 2026, 6 resolutions from 2025 and 134 resolutions from 2026. No exact clean-number conflict was visible among those public records. Drafts are not visible in that audit; the SQL maintenance checks them too. See [public preflight](../outputs/document-number-cleanup-20261210/public-preflight.json). The audit made no database changes.
+
+The [reviewed proposal](../outputs/document-number-cleanup-20261210/reviewed-proposal.json) derives the final 212 proposed changes from that same public snapshot, including the four subsequently approved padding changes. No public final-number conflict was found after padding either. The SQL rehearsal still checks the current full database, including drafts, before any lasting correction.
+
+Open [the number maintenance SQL](../supabase/maintenance/20261210_normalize_numbered_document_numbers.sql) and run its complete contents as the SQL Editor owner. It defaults to a final **ROLLBACK**: it tests the correction, returns grouped counts plus an ID/old/new mapping, and leaves content and audit rows unchanged. This is a transaction rehearsal, not a read-only SELECT; audit identity sequences may advance and leave unused IDs after rollback. Review and export that mapping before applying. The apply run changes only the final statement to **COMMIT**. Do not run selected fragments. Any collision, unexpected trigger, preservation failure or scope above 250 candidates aborts the entire transaction.
+
+The transaction locks the two document tables, temporarily pauses only the six reviewed authoring/timestamp/order-maintenance triggers on each table, retains audit and deferred position checks, restores and verifies every trigger, and asserts that only the target `number` values differ across complete table snapshots. IDs, public URLs, title/body, authorship, session/term links, ownership, publication/order, timestamps, legacy PDF URLs and archive paths stay unchanged. It is compatible before or after migration 042; it does not install or replace that migration. Suffix-only corrections keep the same canonical NAS path. The four approved padding changes intentionally select the new `ON` filenames above; an unexpected existing archive binding or changed padding target aborts for review.
+
+After applying the correction, keep the November 26 seed as a historical artifact. **Do not rerun that seed or reimport the unchanged old spreadsheet over the corrected records.** Its original identity checks compare the year-suffixed number; it could treat a corrected number as a new document. Future source files should put only the document number in `number` and keep the year in its separate field.
+
+Local validation passes nine PGlite tests against the actual migration lineage through 042: default rollback, number-only commit with full-table preservation/audit checks and idempotence, compatibility without 042, the four exact padding changes and their new NAS identities, exact/suffixed/prefixed canonical draft conflicts using final proposed numbers, changed/missing/explicitly bound padding targets, candidate-count limit, unknown/disabled triggers, and late audit/deferred-check rollback. Focused ESLint passes. See [cleanup verification](../outputs/document-number-cleanup-20261210/verification.json). These tests are separate from the anonymous hosted preflight and subsequent operator application.
+
+The operator then supplied the hosted default-ROLLBACK preview mapping on December 10. All 212 rows match the reviewed proposal exactly: 72 ordinances and 140 resolutions, including the four approved padding changes and 208 suffix-only changes. Every row reports the preservation PASS result, all final numbers have three digits, and there are no duplicate record IDs or final collection/number/year combinations. Resolution 221's existing archive path is retained. The [exported mapping](../outputs/document-number-cleanup-20261210/hosted-preview-mapping.csv) is saved for recovery; see [preview review](../outputs/document-number-cleanup-20261210/hosted-preview-review.json).
+
+The operator reran the complete script with final COMMIT and supplied its [result table](../outputs/document-number-cleanup-20261210/hosted-apply-result.csv). Independent fresh anonymous GETs then confirmed all 212 corrected numbers are persisted, the four excluded records are unchanged, totals remain 74 ordinances/142 resolutions, and year, office, term, session and archive references match the earlier snapshot. No matching numeric year-suffix candidates remain. The result table also reports that the complete SQL row-preservation assertions passed. See [saved-state verification](../outputs/document-number-cleanup-20261210/hosted-saved-state.json) and [apply-result review](../outputs/document-number-cleanup-20261210/hosted-apply-result-review.json). The assistant performed read-only hosted checks, not the correction writes.
+
 ## Apply the seed
 
 1. Confirm migration **037**, `202611260037_document_mass_motion.sql`, has been applied. The user has confirmed it finished successfully.

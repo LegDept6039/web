@@ -92,6 +92,12 @@ class PublishedArchiveTests(unittest.TestCase):
         cls.ordinance_path = cls.root / "Ordinance/2026/ON001-2026 (approved).PDF"
         cls.ordinance_path.parent.mkdir(parents=True)
         cls.ordinance_path.write_bytes(cls.payload)
+        cls.minutes_path = cls.root / "Minutes/2026/MINUTE19102026.pdf"
+        cls.agenda_path = cls.root / "Agenda/2026/AGENDA19102026.pdf"
+        for selected in (cls.minutes_path, cls.agenda_path):
+            selected.parent.mkdir(parents=True)
+            selected.write_bytes(cls.payload)
+        cls.document_paths = (cls.pdf_path, cls.ordinance_path, cls.minutes_path, cls.agenda_path)
         (cls.root / "Resolution/2026/draft.pdf").write_bytes(cls.payload)
         (cls.root / "Resolution/2026/not-a-pdf.pdf").write_text("private non-PDF")
         (cls.root / ".env").write_text("PRIVATE=hidden")
@@ -150,6 +156,22 @@ class PublishedArchiveTests(unittest.TestCase):
         self.assertEqual(int(headers["Content-Length"]), len(self.payload))
         self.assertEqual(len(PublicationStub.requests), 1)
 
+    def test_pending_save_marker_blocks_public_get_head_and_range(self):
+        for selected in self.document_paths:
+            marker = selected.with_name("." + selected.name + ".upload-pending")
+            marker.write_text('{"uploadId":"local-test"}', encoding="utf-8")
+            try:
+                path = "/" + quote(selected.relative_to(self.root).as_posix(), safe="/")
+                for method, request_headers in (("GET", {}), ("HEAD", {}), ("GET", {"Range": "bytes=0-4"})):
+                    status, headers, body = self.request(path, method=method, headers=request_headers)
+                    self.assertEqual((status, body), (503, b""))
+                    self.assertEqual(headers["Cache-Control"], "no-store")
+                    self.assertEqual(headers["Retry-After"], "5")
+                self.assertEqual(PublicationStub.requests, [])
+            finally:
+                marker.unlink()
+        self.assertEqual(self.request()[0], 200)
+
     def test_head_range_checks_publication_and_reports_the_selected_length(self):
         status, headers, body = self.request(method="HEAD", headers={"Range": "bytes=0-4"})
         self.assertEqual((status, body), (206, b""))
@@ -163,6 +185,41 @@ class PublishedArchiveTests(unittest.TestCase):
         self.assertEqual((status, body), (200, self.payload))
         self.assertIn('filename="ON001-2026 (approved).PDF"', headers["Content-Disposition"])
         self.assertEqual(PublicationStub.requests[0][0], "Ordinance/2026/ON001-2026 (approved).PDF")
+
+    def test_minutes_and_agenda_check_publication_and_stream_inline_ranges(self):
+        for selected in (self.minutes_path, self.agenda_path):
+            path = selected.relative_to(self.root).as_posix()
+            for method in ("GET", "HEAD"):
+                with self.subTest(path=path, method=method):
+                    status, headers, body = self.request("/" + path, method=method, headers={"Range": "bytes=0-4"})
+                    self.assertEqual(status, 206)
+                    self.assertEqual(headers["Content-Type"], "application/pdf")
+                    self.assertEqual(headers["Cache-Control"], "no-store")
+                    self.assertEqual(body, b"%PDF-" if method == "GET" else b"")
+                    self.assertEqual(PublicationStub.requests[-1][0], path)
+
+    def test_minutes_and_agenda_preserve_safe_legacy_pdf_basenames(self):
+        for folder in ("Minutes", "Agenda"):
+            selected = self.root / folder / "2026/session record (signed).PDF"
+            selected.write_bytes(self.payload)
+            try:
+                path = selected.relative_to(self.root).as_posix()
+                status, _, body = self.request("/" + quote(path, safe="/"))
+                self.assertEqual((status, body), (200, self.payload))
+                self.assertEqual(PublicationStub.requests[-1][0], path)
+            finally:
+                selected.unlink()
+
+    def test_minutes_and_agenda_drafts_unattached_and_unpublished_are_denied(self):
+        for mode in ("draft", "unattached", "unpublished"):
+            PublicationStub.mode = mode
+            for selected in (self.minutes_path, self.agenda_path):
+                for method in ("GET", "HEAD"):
+                    path = "/" + selected.relative_to(self.root).as_posix()
+                    status, headers, body = self.request(path, method=method, headers={"Range": "bytes=0-4"})
+                    self.assertEqual(status, 404)
+                    self.assertEqual(headers["Cache-Control"], "no-store")
+                    self.assertNotIn(b"%PDF-", body)
 
     def test_draft_unattached_and_unpublished_are_not_served(self):
         for mode in ("draft", "unattached", "unpublished"):
@@ -236,7 +293,7 @@ class PublishedArchiveTests(unittest.TestCase):
 
     def test_root_private_paths_traversal_and_invalid_names_are_404(self):
         paths = [
-            "/", "/.env", "/admin", "/Resolution", "/Resolution/2026/", "/Resolutions/2026/RN2212026.pdf",
+            "/", "/.env", "/admin", "/Resolution", "/Resolution/2026/", "/Minutes", "/Minutes/2026/", "/Agenda", "/Agenda/2026/", "/Agendas/2026/AGENDA19102026.pdf", "/Resolutions/2026/RN2212026.pdf",
             "/resolution/2026/RN2212026.pdf", "/Resolution/026/RN2212026.pdf", "/Resolution/0999/RN2212026.pdf",
             "/Resolution/10000/RN2212026.pdf", "/Resolution/2026/../RN2212026.pdf", "/Resolution/2026/%2e%2e%2fRN2212026.pdf",
             "/Resolution/2026/%252e%252e%252fRN2212026.pdf", "//Resolution/2026/RN2212026.pdf",

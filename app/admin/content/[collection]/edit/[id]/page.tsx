@@ -11,6 +11,7 @@ import { definitions } from "@/lib/content/schema";
 import { authDiagnostic, errorCode } from "@/lib/auth/diagnostics";
 import { ContentForm } from "../../../ContentForm";
 import { barangayNewsOptions } from "@/lib/barangays/news-options";
+import { archiveUploadConfig } from "@/lib/legislative/archive-upload-config";
 export default async function EditContent({
   params,
   searchParams,
@@ -110,6 +111,7 @@ export default async function EditContent({
           data.content_scope === "legislative" ? "legislative" : "executive"
         }
         row={data}
+        archiveUploadsEnabled={Boolean(archiveUploadConfig(process.env))}
         legislativeOptions={options}
         barangayOptions={barangayOptions}
         offices={context.offices}

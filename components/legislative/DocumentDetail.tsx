@@ -3,6 +3,7 @@ import { ArrowLeft, FileText } from "lucide-react";
 import type { LegislativeDocument } from "@/types";
 import { PageHero } from "@/components/shared/ui";
 import { RecordBody } from "@/components/legislative/RecordBody";
+import { ArchivePdfViewer } from "@/components/legislative/ArchivePdfViewer";
 import { formatDate } from "@/lib/utils";
 export function DocumentDetail({
   document: d,
@@ -79,25 +80,10 @@ export function DocumentDetail({
             )}
           </dl>
           {previewPdfUrl && (
-            <div className="record-pdf-preview">
-              <a
-                className="text-link"
-                href={previewPdfUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open PDF in new tab
-              </a>
-              <p className="meta">
-                If the embedded PDF is blank on your phone, open it in a new
-                tab.
-              </p>
-              <iframe
-                src={previewPdfUrl}
-                title={`${label} No. ${numberWithYear} PDF`}
-                referrerPolicy="no-referrer"
-              />
-            </div>
+            <ArchivePdfViewer
+              url={previewPdfUrl}
+              title={`${label} No. ${numberWithYear} PDF`}
+            />
           )}
           <section className="record-body" aria-labelledby="record-body-title">
             <h2 id="record-body-title">Body</h2>

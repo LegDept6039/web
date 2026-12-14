@@ -3,7 +3,7 @@ import { getResolution } from "@/lib/legislative/resolution-archive-server";
 import { parseResolutionReturnTo } from "@/lib/legislative/resolution-archive";
 import { DocumentDetail } from "@/components/legislative/DocumentDetail";
 import { resolutionPreviewPdfUrl } from "@/lib/legislative/preview-pdf";
-import { archivePdfUrl } from "@/lib/legislative/archive-path";
+import { publicArchivePdfUrl } from "@/lib/legislative/archive-reader";
 
 export async function generateMetadata({
   params,
@@ -24,15 +24,22 @@ export default async function Page({
   const { id } = await params;
   const [doc, query] = await Promise.all([getResolution(id), searchParams]);
   if (!doc) notFound();
+  const archiveUrl = await publicArchivePdfUrl(
+    doc.archivePath,
+    "resolutions",
+    doc.year,
+    doc.number,
+    {
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      ARCHIVE_BASE_URL: process.env.ARCHIVE_BASE_URL,
+    },
+  );
   return (
     <DocumentDetail
       document={doc}
       kind="resolutions"
       previewPdfUrl={
-        archivePdfUrl(doc.archivePath, "resolutions", doc.year, {
-          VERCEL_ENV: process.env.VERCEL_ENV,
-          ARCHIVE_BASE_URL: process.env.ARCHIVE_BASE_URL,
-        }) ??
+        archiveUrl ??
         resolutionPreviewPdfUrl(doc, {
           VERCEL_ENV: process.env.VERCEL_ENV,
           ARCHIVE_TEST_PDF_URL: process.env.ARCHIVE_TEST_PDF_URL,

@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Manila",
+  "status": "operator COMMIT result reviewed and all212savedcorrections independently confirmed by fresh public reads",
+  "authorization": {
+    "choice": "User chose correction in place instead of deletion/reimport",
+    "padding": "User separately approved padding the four specified ordinance numbers to three digits"
+  },
+  "sql": "supabase/maintenance/20261210_normalize_numbered_document_numbers.sql",
+  "defaultMode": "Full transaction rehearsal ending in ROLLBACK; records and audit rows unchanged, identity sequence values may advance",
+  "applyMode": "After reviewing/exporting the mapping, replace only final ROLLBACK with COMMIT and rerun the whole file",
+  "publicPreflight": {
+    "source": "public-preflight.json",
+    "access": "anonymous publishable-key GETs; no privileged key or writes",
+    "totals": {
+      "ordinances": 74,
+      "resolutions": 142
+    },
+    "matchingSuffixCandidates": 212,
+    "groups": {
+      "ordinances/2025": 1,
+      "ordinances/2026": 71,
+      "resolutions/2025": 6,
+      "resolutions/2026": 134
+    },
+    "unchanged": [
+      "ordinance 23 / 2005",
+      "ordinance AO #2-2026 / 2026",
+      "resolution 218 / 2026",
+      "resolution 232 / 2026"
+    ],
+    "draftVisibility": false,
+    "note": "No published Resolution 001 / 2026 record was present; a PDF alone does not supply its record"
+  },
+  "reviewedProposal": {
+    "file": "reviewed-proposal.json",
+    "publicFinalNumberConflicts": 0,
+    "approvedPadding": [
+      {
+        "id": "coastal-protection",
+        "year": 2025,
+        "old": "12-2025",
+        "new": "012",
+        "newCanonicalPath": "Ordinance/2025/ON0122025.pdf"
+      },
+      {
+        "id": "water-safety",
+        "year": 2026,
+        "old": "01-2026",
+        "new": "001",
+        "newCanonicalPath": "Ordinance/2026/ON0012026.pdf"
+      },
+      {
+        "id": "solid-waste",
+        "year": 2026,
+        "old": "02-2026",
+        "new": "002",
+        "newCanonicalPath": "Ordinance/2026/ON0022026.pdf"
+      },
+      {
+        "id": "local-enterprise",
+        "year": 2026,
+        "old": "03-2026",
+        "new": "003",
+        "newCanonicalPath": "Ordinance/2026/ON0032026.pdf"
+      }
+    ],
+    "fullDatabaseDraftChecks": "pending operator rehearsal"
+  },
+  "preservation": {
+    "permanentSchemaChanges": false,
+    "deletedRecords": false,
+    "recordChangesOnCommit": "only approved target number fields",
+    "preservedFields": [
+      "IDs and public routes",
+      "titles and bodies",
+      "authors/coauthors",
+      "session and term links",
+      "ownership",
+      "publication and order",
+      "created/updated timestamps",
+      "legacy PDF URLs",
+      "archive paths"
+    ],
+    "triggers": "exact known metadata required; six preservation-sensitive triggers per table temporarily suspended under exclusive locks, audit/deferred checks retained, all states verified restored",
+    "limits": "more than 250 candidates aborts; final number/canonical conflicts including drafts abort; unexpected padding state/binding aborts",
+    "migration042": "compatible before or after installation; not applied by this script"
+  },
+  "tests": {
+    "command": "npx.cmd playwright test --config playwright.data.config.ts tests/data/normalize-numbered-documents.spec.ts",
+    "database": "isolated PGlite using actual migration lineage through 042",
+    "passed": 9,
+    "duration": "18.8s",
+    "coverage": [
+      "default rollback",
+      "number-only commit and full-table preservation",
+      "idempotent rerun",
+      "without 042",
+      "all four padding paths and no padding of other IDs",
+      "private/draft canonical conflicts against final numbers",
+      "missing/changed/bound padding target rejection",
+      "candidate limit",
+      "unknown/disabled triggers",
+      "late audit/deferred-check rollback"
+    ],
+    "focusedEslint": "passed",
+    "formatting": "passed"
+  },
+  "historicalSeed": "Do not rerun the original November 26 seed or unchanged old spreadsheet after correction; its full-number identity can duplicate corrected records",
+  "nextStep": "Automatic PDF discovery code is ready locally; confirm authorization to push existing reviewed Preview branch. Production deployment remains pending.",
+  "hostedPreview": {
+    "source": "hosted-preview-mapping.csv",
+    "review": "hosted-preview-review.json",
+    "verifiedRows": 212,
+    "ordinances": 72,
+    "resolutions": 140,
+    "allRowsMatchReviewedProposal": true,
+    "allVerificationPass": true,
+    "approvedPaddingChanges": 4,
+    "suffixOnlyChanges": 208,
+    "allFinalNumbersThreeDigits": true,
+    "duplicates": 0,
+    "permanentApplyConfirmed": false
+  },
+  "permanentRecordChangesConfirmed": true,
+  "hostedPreviewExecutedBy": "operator",
+  "assistantHostedMutations": false,
+  "hostedApply": {
+    "result": "hosted-apply-result.csv",
+    "resultReview": "hosted-apply-result-review.json",
+    "savedState": "hosted-saved-state.json",
+    "verifiedTargets": 212,
+    "verifiedUnchangedRecords": 4,
+    "totalsUnchanged": true,
+    "checkedReferencesUnchanged": true,
+    "remainingMatchingYearSuffixRows": 0,
+    "assistantDatabaseWrites": false
+  }
+}

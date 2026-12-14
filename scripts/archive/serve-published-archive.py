@@ -44,7 +44,7 @@ def canonical_path(request_target):
     if len(segments) != 4 or segments[0] != "":
         raise ValueError("Invalid archive path")
     collection, year, filename = segments[1:]
-    if collection not in ("Resolution", "Ordinance"):
+    if collection not in ("Resolution", "Ordinance", "Minutes", "Agenda"):
         raise ValueError("Invalid archive collection")
     if re.fullmatch(r"[1-9][0-9]{3}", year) is None:
         raise ValueError("Invalid archive year")
@@ -220,12 +220,27 @@ def create_server(archive_root, publication_url, port=8765, publication_timeout=
         def serve_pdf(self, send_body):
             try:
                 relative_path = self.request_path()
+                pending = root.joinpath(*relative_path.split("/")[:-1], "." + relative_path.rsplit("/", 1)[1] + ".upload-pending")
+                if pending.exists() or pending.is_symlink():
+                    self.send_response(503)
+                    self.send_header("Retry-After", "5")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 selected_pdf = resolve_pdf(root, relative_path)
                 pdf = selected_pdf.open("rb")
             except (OSError, ValueError):
                 self.send_error(404, "Not found")
                 return
             with pdf:
+                # If activation began between the first check and open(), deny
+                # rather than expose new bytes before their record save commits.
+                if pending.exists() or pending.is_symlink():
+                    self.send_response(503)
+                    self.send_header("Retry-After", "5")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if not stat.S_ISREG(os.fstat(pdf.fileno()).st_mode) or pdf.read(5) != b"%PDF-":
                     self.send_error(404, "Not found")
                     return

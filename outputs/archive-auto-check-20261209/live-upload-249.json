@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-09",
+  "operatorReported": {
+    "uploadedViaPreview": true,
+    "visibleOnSynology": true,
+    "document": "Resolution 249",
+    "year": 2026,
+    "sourceFilename": "Res No. 249-2026 - Opao Ord No. 03-2026 Augmentation.pdf",
+    "intendedArchivePath": "Resolution/2026/RN2492026.pdf",
+    "destinationIndependentlyInspectedOnNas": false,
+    "laterClarification": "The operator has not added Resolution 249's record data yet."
+  },
+  "anonymousChecks": {
+    "publication": {
+      "url": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/api/archive/published?path=Resolution%2F2026%2FRN2492026.pdf",
+      "at": "2026-12-09T08:19:50.818Z",
+      "status": 404,
+      "body": {
+        "published": false
+      },
+      "cacheControl": "no-store, max-age=0"
+    },
+    "pdfRange": {
+      "url": "https://shareware-land-spell-immigration.trycloudflare.com/Resolution/2026/RN2492026.pdf",
+      "at": "2026-12-09T08:19:56.393Z",
+      "httpStatus": null,
+      "error": "UND_ERR_CONNECT_TIMEOUT"
+    },
+    "searchPage": {
+      "status": 200,
+      "renderedMain": "Loading page content...",
+      "recordIdIdentified": false
+    }
+  },
+  "conclusion": "Operator confirms the real file reached Synology and later clarified that Resolution 249's record data has not been added. The publication gate's 404 is expected for an unbound PDF and is not an upload defect or a production blocker by itself. The reader connection timeout is separate and provides no HTTP result.",
+  "assistantLiveWrites": false
+}

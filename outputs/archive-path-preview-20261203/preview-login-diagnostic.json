@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-03T08:17:30.272Z",
+  "site": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app",
+  "realUserLoginAttempts": 0,
+  "syntheticNonexistentUsernameAttempts": 1,
+  "fixtures": false,
+  "interception": false,
+  "pageErrors": [],
+  "initialCookieCount": 0,
+  "getStatus": 200,
+  "finalPage": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/login",
+  "heading": "Staff Sign In",
+  "formEnabled": {
+    "username": true,
+    "password": true,
+    "submit": true
+  },
+  "initialMessage": [],
+  "actionHttpStatus": 200,
+  "visibleResult": "The sign-in service is unavailable. Please try again later.",
+  "resultPage": "https://legislativedept6039-git-preview-69c0cb-legislativedept6039-2219.vercel.app/login",
+  "finalCookieCount": 0
+}
