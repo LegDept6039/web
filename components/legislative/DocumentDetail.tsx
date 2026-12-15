@@ -5,6 +5,7 @@ import { PageHero } from "@/components/shared/ui";
 import { RecordBody } from "@/components/legislative/RecordBody";
 import { ArchivePdfViewer } from "@/components/legislative/ArchivePdfViewer";
 import { formatDate } from "@/lib/utils";
+import { documentNumberForDisplay } from "@/lib/legislative/document-number";
 export function DocumentDetail({
   document: d,
   kind,
@@ -19,10 +20,7 @@ export function DocumentDetail({
   backHref?: string;
 }) {
   const label = kind === "ordinances" ? "Ordinance" : "Resolution";
-  const number = d.number.trim();
-  const numberWithYear = number.endsWith(`-${d.year}`)
-    ? number
-    : `${number}-${d.year}`;
+  const numberWithYear = documentNumberForDisplay(d.number, d.year);
   return (
     <div className="legislative-record-page">
       <PageHero

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getNews, getOrdinances, getResolutions, getServices } from "@/lib/api";
 import { PageHero } from "@/components/shared/ui";
 import { SiteSearch, type SearchRecord } from "@/components/shared/SiteSearch";
+import { documentNumberForDisplay } from "@/lib/legislative/document-number";
 export const metadata: Metadata = { title: "Search the municipal portal" };
 export default async function Page() {
   const [news, ordinances, resolutions, services] = await Promise.all([
@@ -20,14 +21,14 @@ export default async function Page() {
     })),
     ...ordinances.map((d) => ({
       id: `ord-${d.id}`,
-      title: `Ordinance ${d.number}: ${d.title}`,
+      title: `Ordinance No. ${documentNumberForDisplay(d.number, d.year)}: ${d.title}`,
       category: "Ordinance",
       href: `/legislative/ordinances/${d.id}`,
       description: d.summary,
     })),
     ...resolutions.map((d) => ({
       id: `res-${d.id}`,
-      title: `Resolution ${d.number}: ${d.title}`,
+      title: `Resolution No. ${documentNumberForDisplay(d.number, d.year)}: ${d.title}`,
       category: "Resolution",
       href: `/legislative/resolutions/${d.id}`,
       description: d.summary,

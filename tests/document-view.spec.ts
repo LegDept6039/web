@@ -25,6 +25,9 @@ for (const record of [
       .locator(".legislative-table tbody tr")
       .filter({ has: page.locator(`a[href*="/${record.id}"]`) });
     await expect(row).toHaveCount(1);
+    await expect(row.locator('td[data-label="No."]')).toHaveText(
+      record.heading.split(" No. ")[1],
+    );
     await row.getByRole("link", { name: "View record" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       record.heading,

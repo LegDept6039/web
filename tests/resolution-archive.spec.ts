@@ -297,6 +297,7 @@ test("fresh public requests reflect correction, publication, and unpublication",
     JSON.stringify({
       records: {
         "archive-resolution-118": {
+          number: "232",
           title: "Corrected public resolution title",
           summary: "Corrected verified full resolution text.",
           pdf_url: null,
@@ -306,6 +307,9 @@ test("fresh public requests reflect correction, publication, and unpublication",
     }),
   );
   await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Resolution No. 232-2026",
+  );
   await expect(page.locator("main .page-hero")).toContainText(
     "Corrected public resolution title",
   );
@@ -323,6 +327,9 @@ test("fresh public requests reflect correction, publication, and unpublication",
   ).toHaveCount(0);
   await page.goto(`${archive}?term=${currentTerm}&q=Corrected`);
   await expect(page.locator(".legislative-table tbody tr")).toHaveCount(1);
+  await expect(
+    page.locator('.legislative-table tbody td[data-label="No."]'),
+  ).toHaveText("232-2026");
   await expect(page.locator(".legislative-table")).toContainText(
     "Corrected public resolution title",
   );
@@ -330,6 +337,11 @@ test("fresh public requests reflect correction, publication, and unpublication",
   await expect(page.locator(".results-count")).toContainText(
     "143 resolutions found",
   );
+  expect(
+    JSON.parse(readFileSync(statePath, "utf8")).records[
+      "archive-resolution-118"
+    ].number,
+  ).toBe("232");
   writeFileSync(
     statePath,
     JSON.stringify({

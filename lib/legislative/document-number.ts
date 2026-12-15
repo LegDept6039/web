@@ -1,3 +1,9 @@
+/** Public labels combine separate number/year fields without rewriting data. */
+export function documentNumberForDisplay(value: string, year: number): string {
+  const number = value.trim();
+  return number.endsWith(`-${year}`) ? number : `${number}-${year}`;
+}
+
 /** Hide a repeated year in the editor without changing the archive identity. */
 export function documentNumberForEditor(value: unknown, year: unknown): string {
   const original = String(value ?? "");

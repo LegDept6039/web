@@ -7,6 +7,7 @@ import {
   type ResolutionArchiveResult,
 } from "@/lib/legislative/resolution-archive";
 import { formatDate } from "@/lib/utils";
+import { documentNumberForDisplay } from "@/lib/legislative/document-number";
 import styles from "./ResolutionArchive.module.css";
 
 export function ResolutionArchive({
@@ -56,7 +57,9 @@ export function ResolutionArchive({
           <tbody>
             {documents.map((document) => (
               <tr key={document.id}>
-                <td data-label="No.">{document.number}</td>
+                <td data-label="No.">
+                  {documentNumberForDisplay(document.number, document.year)}
+                </td>
                 <td className="record-title">
                   <h2>{document.title}</h2>
                   <p>

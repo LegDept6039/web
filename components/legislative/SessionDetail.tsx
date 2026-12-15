@@ -4,6 +4,7 @@ import type { LegislativeDocument, MunicipalDocument, Session } from "@/types";
 import { PageHero } from "@/components/shared/ui";
 import { formatDate } from "@/lib/utils";
 import { archiveDateYear, archivePdfUrl } from "@/lib/legislative/archive-path";
+import { documentNumberForDisplay } from "@/lib/legislative/document-number";
 import styles from "./SessionDetail.module.css";
 
 function PassedDocuments({
@@ -41,7 +42,9 @@ function PassedDocuments({
           <tbody>
             {documents.map((document) => (
               <tr key={document.id}>
-                <td data-label="No.">{document.number}</td>
+                <td data-label="No.">
+                  {documentNumberForDisplay(document.number, document.year)}
+                </td>
                 <td>
                   <p className={styles.documentTitle}>{document.title}</p>
                   <p className={styles.authorship}>
@@ -59,7 +62,7 @@ function PassedDocuments({
                     <ArrowUpRight size={14} aria-hidden="true" />
                     <span className="sr-only">
                       : {kind === "ordinances" ? "Ordinance" : "Resolution"}{" "}
-                      {document.number}
+                      No. {documentNumberForDisplay(document.number, document.year)}
                     </span>
                   </Link>
                 </td>
