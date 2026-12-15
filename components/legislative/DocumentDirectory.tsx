@@ -5,6 +5,7 @@ import { Search, ArrowUpRight, X } from "lucide-react";
 import type { LegislativeDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/ui";
+import { documentNumberForDisplay } from "@/lib/legislative/document-number";
 export function DocumentDirectory({
   documents,
   kind,
@@ -20,7 +21,7 @@ export function DocumentDirectory({
   const filtered = documents.filter(
     (d) =>
       (year === "all" || String(d.year) === year) &&
-      `${d.number} ${d.title} ${d.approvalMode === "mass_motion" ? "Mass motion" : `${d.author} ${d.coAuthor ?? ""}`}`
+      `${documentNumberForDisplay(d.number, d.year)} ${d.title} ${d.approvalMode === "mass_motion" ? "Mass motion" : `${d.author} ${d.coAuthor ?? ""}`}`
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
   );
@@ -84,7 +85,9 @@ export function DocumentDirectory({
           <tbody>
             {filtered.map((d) => (
               <tr key={d.id}>
-                <td data-label="No.">{d.number}</td>
+                <td data-label="No.">
+                  {documentNumberForDisplay(d.number, d.year)}
+                </td>
                 <td className="record-title">
                   <h2>{d.title}</h2>
                   <p>
