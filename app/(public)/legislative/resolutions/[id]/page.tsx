@@ -3,7 +3,11 @@ import { getResolution } from "@/lib/legislative/resolution-archive-server";
 import { parseResolutionReturnTo } from "@/lib/legislative/resolution-archive";
 import { DocumentDetail } from "@/components/legislative/DocumentDetail";
 import { resolutionPreviewPdfUrl } from "@/lib/legislative/preview-pdf";
-import { publicArchivePdfUrl } from "@/lib/legislative/archive-reader";
+import {
+  isArchivePdfAvailable,
+  publicArchivePdfUrl,
+} from "@/lib/legislative/archive-reader";
+import { archiveBaseUrl } from "@/lib/legislative/archive-path";
 
 export async function generateMetadata({
   params,
@@ -24,27 +28,37 @@ export default async function Page({
   const { id } = await params;
   const [doc, query] = await Promise.all([getResolution(id), searchParams]);
   if (!doc) notFound();
-  const archiveUrl = await publicArchivePdfUrl(
+  const environment = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    ARCHIVE_BASE_URL: process.env.ARCHIVE_BASE_URL,
+  };
+  const selectedArchiveUrl = await publicArchivePdfUrl(
     doc.archivePath,
     "resolutions",
     doc.year,
     doc.number,
-    {
-      VERCEL_ENV: process.env.VERCEL_ENV,
-      ARCHIVE_BASE_URL: process.env.ARCHIVE_BASE_URL,
-    },
+    environment,
   );
+  // Automatic matches are already checked. Explicit bindings keep their own
+  // filename, but an unavailable PDF must not leave a broken embedded viewer.
+  const archiveUrl =
+    selectedArchiveUrl && doc.archivePath
+      ? (await isArchivePdfAvailable(selectedArchiveUrl))
+        ? selectedArchiveUrl
+        : undefined
+      : selectedArchiveUrl;
+  const previewPdfUrl =
+    archiveUrl ??
+    resolutionPreviewPdfUrl(doc, {
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      ARCHIVE_TEST_PDF_URL: process.env.ARCHIVE_TEST_PDF_URL,
+    });
   return (
     <DocumentDetail
       document={doc}
       kind="resolutions"
-      previewPdfUrl={
-        archiveUrl ??
-        resolutionPreviewPdfUrl(doc, {
-          VERCEL_ENV: process.env.VERCEL_ENV,
-          ARCHIVE_TEST_PDF_URL: process.env.ARCHIVE_TEST_PDF_URL,
-        })
-      }
+      previewPdfUrl={previewPdfUrl}
+      pdfUnavailable={Boolean(archiveBaseUrl(environment)) && !previewPdfUrl}
       backHref={parseResolutionReturnTo(
         typeof query.returnTo === "string" ? query.returnTo : undefined,
       )}

@@ -71,7 +71,9 @@ test("published target embeds a public PDF below details with a mobile new-tab l
   await pdfTab.close();
   await expect(
     page.getByRole("link", { name: "View PDF document" }),
-  ).toHaveAttribute("href", originalPdf);
+  ).toHaveCount(0);
+  await expect(page.locator(".record-attachment")).toHaveCount(0);
+  await expect(open).toHaveCount(1);
   await expect(page.locator(".record-body")).toContainText(
     "Published text for the Preview PDF test",
   );
@@ -124,7 +126,7 @@ test("unrelated published record remains unchanged and an unpublished target is 
   );
   await expect(page.locator(".record-pdf-preview")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "View PDF document" }),
+    page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
   ).toHaveAttribute(
     "href",
     "https://records.example.test/resolution-232-2026.pdf",
@@ -162,7 +164,7 @@ test("missing and invalid Preview variables preserve ordinary attachment behavio
     );
     await expect(page.locator(".record-pdf-preview")).toHaveCount(0);
     await expect(
-      page.getByRole("link", { name: "View PDF document" }),
+      page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
     ).toHaveAttribute("href", originalPdf);
     await expect(page.locator("main")).not.toContainText(testPdf);
     await noOverflow(page);
@@ -178,10 +180,7 @@ test("production hides the configured test viewer and preserves the original PDF
   );
   await expect(page.locator(".record-pdf-preview")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Open PDF in new tab" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: "View PDF document" }),
+    page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
   ).toHaveAttribute("href", originalPdf);
   expect(await response!.text()).not.toContain(testPdf);
   await noOverflow(page);

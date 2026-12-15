@@ -312,13 +312,15 @@ test("fresh public requests reflect correction, publication, and unpublication",
   await expect(page.locator(".record-body")).toContainText(
     "Corrected verified full resolution text.",
   );
-  await expect(page.locator(".record-attachment")).toContainText(
-    "The official PDF has not been supplied.",
-  );
+  await expect(page.getByText("PDF not found", { exact: true })).toBeVisible();
+  await expect(page.locator(".record-attachment")).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "View PDF document" }),
   ).toHaveCount(0);
   await expect(page.locator(".record-pdf-preview")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
+  ).toHaveCount(0);
   await page.goto(`${archive}?term=${currentTerm}&q=Corrected`);
   await expect(page.locator(".legislative-table tbody tr")).toHaveCount(1);
   await expect(page.locator(".legislative-table")).toContainText(

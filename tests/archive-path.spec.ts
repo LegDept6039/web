@@ -21,6 +21,11 @@ async function signIn(page: Page) {
   await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  // The URL can change before the login response and tab-session bootstrap
+  // finish. Wait for authenticated content before a full-page navigation.
+  await expect(
+    page.getByRole("heading", { name: "Legislative dashboard", exact: true }),
+  ).toBeVisible();
 }
 async function save(page: Page, collection: string) {
   await page.getByRole("button", { name: "Save record", exact: true }).click();
@@ -125,12 +130,19 @@ test("staff filenames save canonical resolution/ordinance paths and preserve leg
     await expect(
       page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
     ).toHaveAttribute("href", expected);
-    await expect(
-      page.getByRole("link", { name: "View PDF document", exact: true }),
-    ).toHaveAttribute(
-      "href",
-      `https://legacy.example.test/${collection === "resolutions" ? "resolution" : "ordinance"}.pdf`,
-    );
+    if (collection === "resolutions") {
+      await expect(page.locator(".record-attachment")).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: "View PDF document", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
+      ).toHaveCount(1);
+    } else {
+      await expect(
+        page.getByRole("link", { name: "View PDF document", exact: true }),
+      ).toHaveAttribute("href", "https://legacy.example.test/ordinance.pdf");
+    }
     await noOverflow(page);
     await page.locator(".record-pdf-preview iframe").scrollIntoViewIfNeeded();
     await page.waitForTimeout(750); // Allow Chrome's native PDF plugin to paint the visual artifact.
@@ -177,8 +189,10 @@ test("invalid filenames are rejected, omitted filenames preserve paths, and blan
     "November 9, 2026",
   );
   await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
+  await expect(page.getByText("PDF not found", { exact: true })).toBeVisible();
+  await expect(page.locator(".record-attachment")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "View PDF document", exact: true }),
+    page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
   ).toHaveAttribute("href", "https://legacy.example.test/resolution.pdf");
 });
 
@@ -247,7 +261,7 @@ test("anonymous lookup is published-only and the same stored path follows a chan
   await expect(page.locator(".record-detail")).toHaveCount(0);
 });
 
-test("configured production reads published archive PDFs while retaining legacy links and failing closed on lookup errors", async ({
+test("configured production reads published archive PDFs without a duplicate attachment footer and fails closed on lookup errors", async ({
   page,
   request,
 }, info) => {
@@ -267,7 +281,9 @@ test("configured production reads published archive PDFs while retaining legacy 
   ).toHaveAttribute("href", expected);
   await expect(
     page.getByRole("link", { name: "View PDF document", exact: true }),
-  ).toHaveAttribute("href", "https://legacy.example.test/resolution.pdf");
+  ).toHaveCount(0);
+  await expect(page.locator(".record-attachment")).toHaveCount(0);
+  await expect(page.getByText("PDF not found", { exact: true })).toHaveCount(0);
   const productionLookup = await request.get(
     `http://127.0.0.1:3063${lookup(canonical)}`,
   );

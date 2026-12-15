@@ -42,7 +42,22 @@ for (const record of [
     );
     await expect(page.locator(".record-body")).toContainText(record.body);
 
-    const attachment = page.getByRole("link", { name: "View PDF document" });
+    const attachment = page.getByRole("link", {
+      name:
+        record.kind === "resolutions"
+          ? "Open PDF in new tab"
+          : "View PDF document",
+      exact: true,
+    });
+    if (record.kind === "resolutions") {
+      await expect(page.locator(".record-attachment")).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Document Attachment", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText("PDF not found", { exact: true }),
+      ).toHaveCount(0);
+    }
     await expect(attachment).toHaveAttribute(
       "href",
       "/documents/sample-legislative-document.pdf",

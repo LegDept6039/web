@@ -294,8 +294,31 @@ if (process.env.PORTAL_ARCHIVE_PATH_TEST_FIXTURE === "1") {
     }
     logRequest(url, init);
     if (reader) {
-      // Existing explicit-path suites do not expose any automatic NAS files.
-      if (!automaticReader) return new Response(null, { status: 404 });
+      // Explicit-path suites expose only an existing, published binding. Their
+      // automatic candidates remain absent, as before the availability check.
+      if (!automaticReader) {
+        const path = decodeURIComponent(url.pathname).replace(
+          /^.*?(?=Resolution\/|Ordinance\/)/,
+          "",
+        );
+        const collection = path.startsWith("Resolution/")
+          ? "resolutions"
+          : "ordinances";
+        const rows = await fixtureRequest(collection);
+        const exists = rows.some(
+          (row) =>
+            row.archive_path === path &&
+            row.published === true &&
+            row.content_scope === "legislative",
+        );
+        return new Response(null, {
+          status: exists ? 200 : 404,
+          headers: {
+            "content-type": exists ? "application/pdf" : "text/html",
+            "cache-control": "no-store",
+          },
+        });
+      }
       const path = decodeURIComponent(url.pathname.slice(1));
       const file = next.readerFiles?.[path];
       if (file === "error") throw new TypeError("Fixture reader unavailable");

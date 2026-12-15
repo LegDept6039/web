@@ -58,8 +58,35 @@ async function noOverflow(page: Page) {
 }
 async function expectLegacy(page: Page, collection = "resolution") {
   await expect(
-    page.getByRole("link", { name: "View PDF document", exact: true }),
+    page.getByRole("link", {
+      name:
+        collection === "resolution"
+          ? "Open PDF in new tab"
+          : "View PDF document",
+      exact: true,
+    }),
   ).toHaveAttribute("href", `https://legacy.example.test/${collection}.pdf`);
+}
+async function expectNoResolutionFooter(page: Page) {
+  await expect(page.locator(".record-attachment")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Document Attachment", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "View PDF document", exact: true }),
+  ).toHaveCount(0);
+}
+async function expectPdfMissing(page: Page) {
+  await expect(
+    page.getByRole("status").filter({ hasText: "PDF not found" }),
+  ).toBeVisible();
+  await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
+  await expectNoResolutionFooter(page);
+  await expectLegacy(page);
+  await expect(
+    page.getByRole("link", { name: "Back to resolutions", exact: true }),
+  ).toBeVisible();
+  await noOverflow(page);
 }
 async function expectReader(page: Page, path: string) {
   await expect(page.locator(".record-pdf-preview iframe")).toHaveAttribute(
@@ -92,7 +119,7 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-test("published numbered records discover NAS PDFs and retain both PDF fallback links", async ({
+test("published numbered records discover NAS PDFs and resolutions show a single PDF control", async ({
   page,
 }, info) => {
   for (const [collection, id, path, legacy] of [
@@ -105,7 +132,18 @@ test("published numbered records discover NAS PDFs and retain both PDF fallback 
     await page.goto(detail(id, collection));
     expect((await pdfResponse).status()).toBe(200);
     await expectReader(page, path);
-    await expectLegacy(page, legacy);
+    if (collection === "resolutions") {
+      await expectNoResolutionFooter(page);
+      await expect(
+        page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
+      ).toHaveCount(1);
+      await expect(
+        page.getByText("PDF not found", { exact: true }),
+      ).toHaveCount(0);
+    } else {
+      await expectLegacy(page, legacy);
+      await expect(page.locator(".record-attachment")).toBeVisible();
+    }
     await noOverflow(page);
     await page.locator(".record-pdf-preview iframe").scrollIntoViewIfNeeded();
     // Chrome's native PDF viewer paints after the successful PDF response.
@@ -125,22 +163,27 @@ test("published numbered records discover NAS PDFs and retain both PDF fallback 
   expect(applicationWrites()).toEqual([]);
 });
 
-test("adding the missing NAS file appears on the next refresh without a CMS edit", async ({
+test("missing PDF feedback is replaced by the discovered file on refresh without a CMS edit", async ({
   page,
-}) => {
+}, info) => {
   updateFixture({ readerFiles: {} });
   const recordsBefore = structuredClone(state.records);
   await page.goto(detail());
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Resolution No. 001-2026",
   );
-  await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
-  await expectLegacy(page);
+  await expectPdfMissing(page);
+  await expect(page.locator(".record-body")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("resolution-pdf-not-found.png"),
+    fullPage: true,
+  });
 
   updateFixture({ readerFiles: { [numbered]: "pdf" } });
   await page.reload();
   await expectReader(page, numbered);
-  await expectLegacy(page);
+  await expectNoResolutionFooter(page);
+  await expect(page.getByText("PDF not found", { exact: true })).toHaveCount(0);
   expect(state.records).toEqual(recordsBefore);
   expect(state.records[resolution].archive_path).toBeNull();
   expect(applicationWrites()).toEqual([]);
@@ -151,7 +194,7 @@ test("adding the missing NAS file appears on the next refresh without a CMS edit
   ).toBeGreaterThanOrEqual(2);
 });
 
-test("reader errors, redirects and non-PDF responses leave the legacy fallback usable", async ({
+test("reader errors, redirects and non-PDF responses show PDF not found with the legacy link", async ({
   page,
 }) => {
   for (const file of ["html", "redirect", "unavailable", "error"] as const) {
@@ -160,11 +203,7 @@ test("reader errors, redirects and non-PDF responses leave the legacy fallback u
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Resolution No. 001-2026",
     );
-    await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
-    await expect(
-      page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
-    ).toHaveCount(0);
-    await expectLegacy(page);
+    await expectPdfMissing(page);
   }
   const heads = calls().filter((call) => call.url === readerUrl(numbered));
   expect(heads).toHaveLength(4);
@@ -180,6 +219,36 @@ test("reader errors, redirects and non-PDF responses leave the legacy fallback u
     expect(head.headers).not.toHaveProperty("apikey");
     expect(head.headers).not.toHaveProperty("cookie");
   }
+  expect(applicationWrites()).toEqual([]);
+});
+
+test("a resolution without any reachable PDF keeps its record readable with clear missing-file feedback", async ({
+  page,
+}) => {
+  updateFixture({
+    records: {
+      ...state.records,
+      [resolution]: { number: "001-2026", archive_path: null, pdf_url: null },
+    },
+    readerFiles: {},
+  });
+  await page.goto(detail());
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Resolution No. 001-2026",
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "PDF not found" }),
+  ).toBeVisible();
+  await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
+  ).toHaveCount(0);
+  await expectNoResolutionFooter(page);
+  await expect(page.locator(".record-body")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to resolutions", exact: true }),
+  ).toBeVisible();
+  await noOverflow(page);
   expect(applicationWrites()).toEqual([]);
 });
 
@@ -248,8 +317,7 @@ test("draft, executive and ambiguously numbered records cannot authorize automat
   });
   expect((await request.get(lookup(numbered))).status()).toBe(404);
   await page.goto(detail());
-  await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
-  await expectLegacy(page);
+  await expectPdfMissing(page);
 });
 
 test("an existing private file binding reserves the path against automatic discovery", async ({
@@ -264,34 +332,42 @@ test("an existing private file binding reserves the path against automatic disco
   });
   expect((await request.get(lookup(numbered))).status()).toBe(404);
   await page.goto(detail());
-  await expect(page.locator(".record-pdf-preview iframe")).toHaveCount(0);
-  await expectLegacy(page);
+  await expectPdfMissing(page);
 });
 
-test("an explicit custom attachment wins over the derived name during reader outages", async ({
+test("explicit custom PDFs show failure feedback without trying a different numbered file", async ({
   page,
   request,
 }) => {
   const custom = "Resolution/2026/Scanned copy (1).pdf";
-  updateFixture({
-    records: {
-      ...state.records,
-      [resolution]: { number: "001-2026", archive_path: custom },
-    },
-    readerFiles: { [numbered]: "pdf", [custom]: "error" },
-  });
-  await page.goto(detail());
   const customUrl = readerUrl("Resolution/2026/Scanned%20copy%20(1).pdf");
-  await expect(page.locator(".record-pdf-preview iframe")).toHaveAttribute(
-    "src",
-    customUrl,
-  );
-  await expect(
-    page.getByRole("link", { name: "Open PDF in new tab", exact: true }),
-  ).toHaveAttribute("href", customUrl);
-  await expectLegacy(page);
-  expect(calls().filter((call) => call.method === "HEAD")).toEqual([]);
+  for (const file of [
+    undefined,
+    "html",
+    "redirect",
+    "unavailable",
+    "error",
+  ] as const) {
+    updateFixture({
+      records: {
+        ...state.records,
+        [resolution]: { number: "001-2026", archive_path: custom },
+      },
+      readerFiles: { [numbered]: "pdf", ...(file ? { [custom]: file } : {}) },
+    });
+    await page.goto(detail());
+    await expectPdfMissing(page);
+  }
+  const heads = calls().filter((call) => call.method === "HEAD");
+  expect(heads).toHaveLength(5);
+  expect(heads.every((call) => call.url === customUrl)).toBe(true);
   expect((await request.get(lookup(custom))).status()).toBe(200);
   expect((await request.get(lookup(numbered))).status()).toBe(404);
+
+  updateFixture({ readerFiles: { [numbered]: "pdf", [custom]: "pdf" } });
+  await page.reload();
+  await expectReader(page, "Resolution/2026/Scanned%20copy%20(1).pdf");
+  await expectNoResolutionFooter(page);
+  await expect(page.getByText("PDF not found", { exact: true })).toHaveCount(0);
   expect(applicationWrites()).toEqual([]);
 });
