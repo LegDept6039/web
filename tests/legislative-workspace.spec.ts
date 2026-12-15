@@ -251,7 +251,11 @@ test("Legislative relationships and all five document types use the existing CMS
     const publicAttachment = await page
       .getByRole("link", {
         name:
-          collection === "documents" ? "View attachment" : "View PDF document",
+          collection === "documents"
+            ? "View attachment"
+            : collection === "resolutions"
+              ? "Open PDF in new tab"
+              : "View PDF document",
         exact: true,
       })
       .getAttribute("href");

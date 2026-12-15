@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, FileText, FileWarning } from "lucide-react";
 import type { LegislativeDocument } from "@/types";
 import { PageHero } from "@/components/shared/ui";
 import { RecordBody } from "@/components/legislative/RecordBody";
@@ -9,11 +9,13 @@ export function DocumentDetail({
   document: d,
   kind,
   previewPdfUrl,
+  pdfUnavailable = false,
   backHref,
 }: {
   document: LegislativeDocument;
   kind: "ordinances" | "resolutions";
   previewPdfUrl?: string;
+  pdfUnavailable?: boolean;
   backHref?: string;
 }) {
   const label = kind === "ordinances" ? "Ordinance" : "Resolution";
@@ -79,40 +81,61 @@ export function DocumentDetail({
               </div>
             )}
           </dl>
-          {previewPdfUrl && (
+          {previewPdfUrl ? (
             <ArchivePdfViewer
               url={previewPdfUrl}
               title={`${label} No. ${numberWithYear} PDF`}
             />
-          )}
+          ) : kind === "resolutions" ? (
+            <div className="record-pdf-fallback">
+              {(pdfUnavailable || !d.pdfUrl) && (
+                <p className="record-pdf-error" role="status">
+                  <FileWarning size={22} aria-hidden="true" />
+                  PDF not found
+                </p>
+              )}
+              {d.pdfUrl && (
+                <a
+                  className="text-link"
+                  href={d.pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open PDF in new tab
+                </a>
+              )}
+            </div>
+          ) : null}
           <section className="record-body" aria-labelledby="record-body-title">
             <h2 id="record-body-title">Body</h2>
             <RecordBody key={d.id} text={d.summary} />
           </section>
-          <section
-            className="record-attachment"
-            aria-labelledby="record-attachment-title"
-          >
-            <FileText size={24} aria-hidden="true" />
-            <div>
-              <h2 id="record-attachment-title">Document Attachment</h2>
-              {d.pdfUrl || previewPdfUrl ? (
-                <a
-                  className="text-link"
-                  href={d.pdfUrl || previewPdfUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View PDF document
-                </a>
-              ) : (
-                <p>
-                  The official PDF has not been supplied. A verified document
-                  link will appear here when published by the municipality.
-                </p>
-              )}
-            </div>
-          </section>
+          {kind === "ordinances" && (
+            <section
+              className="record-attachment"
+              aria-labelledby="record-attachment-title"
+            >
+              <FileText size={24} aria-hidden="true" />
+              <div>
+                <h2 id="record-attachment-title">Document Attachment</h2>
+                {d.pdfUrl || previewPdfUrl ? (
+                  <a
+                    className="text-link"
+                    href={d.pdfUrl || previewPdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View PDF document
+                  </a>
+                ) : (
+                  <p>
+                    The official PDF has not been supplied. A verified document
+                    link will appear here when published by the municipality.
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
           <Link className="text-link" href={backHref || `/legislative/${kind}`}>
             <ArrowLeft size={16} />
             Back to {kind}

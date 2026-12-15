@@ -1,10 +1,66 @@
 import { expect, test } from "@playwright/test";
-import { publicArchivePdfUrl } from "../../lib/legislative/archive-reader";
+import {
+  isArchivePdfAvailable,
+  publicArchivePdfUrl,
+} from "../../lib/legislative/archive-reader";
 
 const environment = {
   VERCEL_ENV: "preview",
   ARCHIVE_BASE_URL: "https://reader.example.test",
 };
+
+test("explicit PDF availability checks anonymously without downloading or caching the file", async () => {
+  const url =
+    "https://reader.example.test/Resolution/2026/Original%20(signed).PDF";
+  let requested: { url: string; init?: RequestInit } | undefined;
+  const reader: typeof fetch = async (input, init) => {
+    requested = { url: String(input), init };
+    return new Response(null, {
+      headers: { "Content-Type": "Application/PDF; charset=binary" },
+    });
+  };
+  expect(await isArchivePdfAvailable(url, reader)).toBe(true);
+  expect(requested?.url).toBe(url);
+  expect(requested?.init).toMatchObject({
+    method: "HEAD",
+    cache: "no-store",
+    redirect: "error",
+    credentials: "omit",
+  });
+  expect(requested?.init?.signal).toBeInstanceOf(AbortSignal);
+  expect(requested?.init?.body).toBeUndefined();
+  expect([...new Headers(requested?.init?.headers)]).toEqual([
+    ["accept", "application/pdf"],
+  ]);
+});
+
+test("explicit PDF availability rejects missing files, HTML, redirects and connection failures", async () => {
+  const url = "https://reader.example.test/Resolution/2026/RN2212026.pdf";
+  for (const status of [401, 404, 503, 302, 206]) {
+    expect(
+      await isArchivePdfAvailable(
+        url,
+        async () =>
+          new Response(null, {
+            status,
+            headers: { "Content-Type": "application/pdf" },
+          }),
+      ),
+    ).toBe(false);
+  }
+  expect(
+    await isArchivePdfAvailable(
+      url,
+      async () =>
+        new Response(null, { headers: { "Content-Type": "text/html" } }),
+    ),
+  ).toBe(false);
+  expect(
+    await isArchivePdfAvailable(url, async () => {
+      throw new Error("Reader connection failed");
+    }),
+  ).toBe(false);
+});
 
 test("numbered records discover their exact PDF anonymously without saving a binding", async () => {
   const calls: { url: string; init: RequestInit }[] = [];
