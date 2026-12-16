@@ -56,7 +56,7 @@ export async function readSupabaseCollection<K extends Collection>(
             ? ",rich_body,form_path"
             : "") +
         (["ordinances", "resolutions"].includes(collection)
-          ? ",author_record:officials!author_id(name),co_author_record:officials!co_author_id(name),committee_record:committees!committee_id(name),session_record:sessions!session_id(name,number)"
+          ? ",author_record:officials!author_id(name),co_author_record:officials!co_author_id(name),co_author_2_record:officials!co_author_2_id(name),committee_record:committees!committee_id(name),session_record:sessions!session_id(name,number)"
           : "") +
         (collection === "committees"
           ? ",chair_record:officials!chair_id(name)"

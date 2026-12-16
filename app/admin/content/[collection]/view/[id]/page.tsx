@@ -31,6 +31,21 @@ export default async function Page({
   const options = await legislativeOptions(context, r.office_id);
   const official = (id: string) =>
     options.officials.find((o) => o.id === id)?.name;
+  const coauthors =
+    r.approval_mode === "mass_motion"
+      ? []
+      : [
+          ...new Set(
+            [
+              r.co_author_id
+                ? official(r.co_author_id)
+                : r.author_id
+                  ? null
+                  : r.co_author,
+              r.co_author_2_id ? official(r.co_author_2_id) : null,
+            ].filter(Boolean),
+          ),
+        ];
   const archiveUrl =
     collection === "ordinances" || collection === "resolutions"
       ? archivePdfUrl(r.archive_path, collection, r.year, {
@@ -59,16 +74,8 @@ export default async function Page({
                 ? official(r.author_id)
                 : r.author,
           ],
-          [
-            "Co-author",
-            r.approval_mode === "mass_motion"
-              ? null
-              : r.co_author_id
-                ? official(r.co_author_id)
-                : r.author_id
-                  ? null
-                  : r.co_author,
-          ],
+          ["Co-author", coauthors[0]],
+          ["Second co-author", coauthors[1]],
           [
             "Category",
             options.committees.find((o) => o.id === r.committee_id)?.name,

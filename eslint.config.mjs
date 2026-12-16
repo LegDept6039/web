@@ -10,6 +10,7 @@ export default defineConfig([
     "playwright-report/**",
     "test-results/**",
     "test-results-mobile/**",
+    "outputs/**",
     "tmp/**",
     "next-env.d.ts",
   ]),

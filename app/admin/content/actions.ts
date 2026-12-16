@@ -333,6 +333,7 @@ export async function saveContent(
     for (const column of [
       "author_id",
       "co_author_id",
+      "co_author_2_id",
       "chair_id",
       "vice_chair_id",
       "member_1_id",
@@ -364,7 +365,7 @@ export async function saveContent(
       )
         return "Choose a related record from the same Legislative office and term.";
       if (
-        ["author_id", "co_author_id"].includes(column) &&
+        ["author_id", "co_author_id", "co_author_2_id"].includes(column) &&
         related.data.legislative_role !== "SANGGUNIANG_BAYAN"
       )
         return "Authors and co-authors must be Sangguniang Bayan members.";

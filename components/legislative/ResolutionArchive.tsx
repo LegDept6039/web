@@ -8,6 +8,7 @@ import {
 } from "@/lib/legislative/resolution-archive";
 import { formatDate } from "@/lib/utils";
 import { documentNumberForDisplay } from "@/lib/legislative/document-number";
+import { documentAuthorshipSummary } from "@/lib/legislative/document-authorship";
 import styles from "./ResolutionArchive.module.css";
 
 export function ResolutionArchive({
@@ -62,11 +63,7 @@ export function ResolutionArchive({
                 </td>
                 <td className="record-title">
                   <h2>{document.title}</h2>
-                  <p>
-                    {document.approvalMode === "mass_motion"
-                      ? "Approval: Mass motion"
-                      : `Author: ${document.author}${document.coAuthor ? ` | Co-author: ${document.coAuthor}` : ""}`}
-                  </p>
+                  <p>{documentAuthorshipSummary(document)}</p>
                   <span className="status">{document.status}</span>
                 </td>
                 <td data-label="Approved">

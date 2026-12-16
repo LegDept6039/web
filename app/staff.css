@@ -1068,6 +1068,8 @@ html:has(.admin-shell) {
 .legislative-authorship-table thead th:not(:first-child), .legislative-authorship-table td:not(:first-child) { text-align: center; font-variant-numeric: tabular-nums; }
 .legislative-authorship-table tbody th { width: 55%; white-space: normal; overflow-wrap: anywhere; background: white; font-weight: 500; }
 .legislative-authorship-table tbody tr:last-child > * { border-bottom: 0; }
+.legislative-authorship-table tfoot tr > * { border-top: 2px solid var(--line); background: #eaf0f5; font-weight: 700; }
+.legislative-authorship-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .legislative-dashboard-empty { padding: 24px; color: var(--muted); font-size: 14px; }
 @media (max-width: 1200px) {
   .legislative-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

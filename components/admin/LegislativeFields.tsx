@@ -50,6 +50,11 @@ export function LegislativeFields({
   const [approvalMode, setApprovalMode] = useState(() =>
     documentApprovalMode(row.approval_mode),
   );
+  const [authorId, setAuthorId] = useState(String(row.author_id || ""));
+  const [coAuthorId, setCoAuthorId] = useState(String(row.co_author_id || ""));
+  const [coAuthor2Id, setCoAuthor2Id] = useState(
+    String(row.co_author_2_id || ""),
+  );
   const archiveHelpId = useId();
   const [archiveFilename, setArchiveFilename] = useState(() =>
     savedArchiveFilename(row.archive_path),
@@ -93,6 +98,63 @@ export function LegislativeFields({
         : "";
   const authors = options.officials.filter(
     (official) => official.legislativeRole === "SANGGUNIANG_BAYAN",
+  );
+  const currentAuthors = authors.filter(
+    (official) => Boolean(termId) && official.termId === termId,
+  );
+  const currentAuthorId = currentAuthors.some((o) => o.id === authorId)
+    ? authorId
+    : "";
+  const currentCoAuthorId = currentAuthors.some((o) => o.id === coAuthorId)
+    ? coAuthorId
+    : "";
+  const currentCoAuthor2Id = currentAuthors.some((o) => o.id === coAuthor2Id)
+    ? coAuthor2Id
+    : "";
+  const clearAuthors = () => {
+    setAuthorId("");
+    setCoAuthorId("");
+    setCoAuthor2Id("");
+  };
+  const authorSelect = (
+    name: string,
+    label: string,
+    value: string,
+    onChange: (value: string) => void,
+    unavailable: string[],
+    required = false,
+  ) => (
+    <label>
+      {label}
+      {!required && " (optional)"}
+      <select
+        aria-label={label}
+        name={name}
+        required={required}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">{required ? "Select..." : "N/A"}</option>
+        {currentAuthors.map((official) => (
+          <option
+            key={official.id}
+            value={official.id}
+            disabled={
+              unavailable.includes(official.id) ||
+              (name === "co_author_2_id" && !currentCoAuthorId)
+            }
+          >
+            {official.name}
+          </option>
+        ))}
+      </select>
+      {name === "co_author_2_id" && (
+        <span className="staff-note">
+          Select the first co-author before adding a second. Each person must be
+          different.
+        </span>
+      )}
+    </label>
   );
   const sessionControl =
     matchingSessions.length > 1 ? (
@@ -191,7 +253,11 @@ export function LegislativeFields({
         }
         onChange={
           type === "date"
-            ? (e) => setRecordDate(e.target.value)
+            ? (e) => {
+                if (termForDate(terms, e.target.value)?.id !== termId)
+                  clearAuthors();
+                setRecordDate(e.target.value);
+              }
             : name === "year"
               ? (e) => setArchiveYear(e.target.value)
               : undefined
@@ -347,9 +413,11 @@ export function LegislativeFields({
             aria-describedby="approval-method-help"
             required
             value={approvalMode}
-            onChange={(event) =>
-              setApprovalMode(documentApprovalMode(event.target.value))
-            }
+            onChange={(event) => {
+              const nextMode = documentApprovalMode(event.target.value);
+              if (nextMode === "mass_motion") clearAuthors();
+              setApprovalMode(nextMode);
+            }}
           >
             <option value="authored">Individual author</option>
             <option value="mass_motion">Mass motion</option>
@@ -357,13 +425,36 @@ export function LegislativeFields({
           <span id="approval-method-help" className="staff-note">
             {approvalMode === "mass_motion"
               ? "Approved collectively, without an individual author or co-author."
-              : "Choose the Sangguniang Bayan author and optional co-author."}
+              : "Choose the Sangguniang Bayan author and up to two optional co-authors."}
           </span>
         </label>
         {approvalMode === "authored" && (
           <>
-            {select("author_id", "Author", authors)}
-            {select("co_author_id", "Co-author", authors, false)}
+            {authorSelect(
+              "author_id",
+              "Author",
+              currentAuthorId,
+              setAuthorId,
+              [currentCoAuthorId, currentCoAuthor2Id],
+              true,
+            )}
+            {authorSelect(
+              "co_author_id",
+              "Co-author",
+              currentCoAuthorId,
+              (value) => {
+                setCoAuthorId(value);
+                if (!value) setCoAuthor2Id("");
+              },
+              [currentAuthorId, currentCoAuthor2Id],
+            )}
+            {authorSelect(
+              "co_author_2_id",
+              "Second co-author",
+              currentCoAuthor2Id,
+              setCoAuthor2Id,
+              [currentAuthorId, currentCoAuthorId],
+            )}
           </>
         )}
         {approvalMode === "authored" &&
@@ -371,6 +462,13 @@ export function LegislativeFields({
             <p className="staff-note">
               Existing author: {String(row.author)}. Select the matching
               official.
+            </p>
+          )}
+        {approvalMode === "authored" &&
+          Boolean(row.co_author && !row.co_author_id) && (
+            <p className="staff-note">
+              Existing co-author: {String(row.co_author)}. Select the matching
+              official to preserve this attribution when saving.
             </p>
           )}
         {input("year", "Year", "number")}

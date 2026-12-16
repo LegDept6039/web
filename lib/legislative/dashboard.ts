@@ -146,12 +146,15 @@ function aggregateOfficials(
         typeof document.author_id === "string"
           ? byId.get(document.author_id)
           : undefined;
-      const coauthor =
-        typeof document.co_author_id === "string"
-          ? byId.get(document.co_author_id)
-          : undefined;
       if (author) author[type].authored++;
-      if (coauthor) coauthor[type].coauthored++;
+      const coauthorIds = new Set([
+        document.co_author_id,
+        document.co_author_2_id,
+      ]);
+      for (const id of coauthorIds) {
+        const coauthor = typeof id === "string" ? byId.get(id) : undefined;
+        if (coauthor) coauthor[type].coauthored++;
+      }
     }
   }
   return result;
@@ -175,14 +178,14 @@ export async function loadLegislativeDashboard(
       readRows(
         client,
         "ordinances",
-        "id,author_id,co_author_id",
+        "id,author_id,co_author_id,co_author_2_id",
         officeId,
         selected,
       ),
       readRows(
         client,
         "resolutions",
-        "id,author_id,co_author_id",
+        "id,author_id,co_author_id,co_author_2_id",
         officeId,
         selected,
       ),

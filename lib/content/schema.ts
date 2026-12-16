@@ -49,7 +49,12 @@ type Definition<T> = {
     [
       P in keyof Omit<
         T,
-        "source" | "richBody" | "committeeName" | "sessionName" | "formUrl"
+        | "source"
+        | "richBody"
+        | "committeeName"
+        | "sessionName"
+        | "formUrl"
+        | "coAuthor2"
       >
     ]-?: Field;
   };
@@ -78,6 +83,7 @@ const documentFields = {
   termId: { ...text("term_id"), optional: true },
   authorId: { ...text("author_id"), optional: true },
   coAuthorId: { ...text("co_author_id"), optional: true },
+  coAuthor2Id: { ...text("co_author_2_id"), optional: true },
   committeeId: { ...text("committee_id"), optional: true },
   sessionId: { ...text("session_id"), optional: true },
   id: text("id"),
@@ -448,6 +454,14 @@ export function decodeRecord<K extends Collection>(
   ]) {
     const relation = row[join] as { name?: string; number?: string } | null;
     if (relation) output[key] = relation.name || relation.number;
+  }
+  if (
+    ["ordinances", "resolutions"].includes(collection) &&
+    row.co_author_2_id
+  ) {
+    const second = row.co_author_2_record as { name?: unknown } | null;
+    if (typeof second?.name === "string" && second.name)
+      output.coAuthor2 = second.name;
   }
   if (collection === "contacts" && output.type === "SOCIAL")
     validateSocialContact(

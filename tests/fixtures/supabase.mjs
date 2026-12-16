@@ -524,7 +524,7 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
   if (process.env.PORTAL_MASS_MOTION_TEST_FIXTURE === "1") {
     const base = { office_id: officeIds.sb, content_scope: "legislative", term_id: legislative_terms[0].id,
       published: true, is_sample: false, sort_order: 1, created_at: now, updated_at: now };
-    for (const [index, name] of ["Motion Member A", "Motion Member B"].entries())
+    for (const [index, name] of ["Motion Member A", "Motion Member B", "Motion Member C"].entries())
       officials.push({ ...base, id: `motion-member-${index + 1}`, name, branch: "legislative",
         legislative_role: "SANGGUNIANG_BAYAN", role: "Council member", description: "Council member",
         photo_url: null, sort_order: index + 1 });
@@ -1374,6 +1374,7 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
         ...r,
         author_record: officials.find((o) => o.id === r.author_id),
         co_author_record: officials.find((o) => o.id === r.co_author_id),
+        co_author_2_record: officials.find((o) => o.id === r.co_author_2_id),
         chair_record: officials.find((o) => o.id === r.chair_id),
         committee_record: committees.find((o) => o.id === r.committee_id),
         session_record: sessions.find((o) => o.id === r.session_id),

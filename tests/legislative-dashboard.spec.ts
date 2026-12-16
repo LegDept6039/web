@@ -55,7 +55,7 @@ async function expectAuthorship(
 
 async function expectCenteredNumbers(authorship: Locator) {
   const numericCells = authorship.locator("tr > :nth-child(n+2)");
-  await expect(numericCells).toHaveCount(10);
+  await expect(numericCells).toHaveCount(12);
   for (const cell of await numericCells.all())
     await expect(cell).toHaveCSS("text-align", "center");
 }
@@ -76,7 +76,8 @@ test("Legislative Access opens a five-card dashboard and switches authorship tot
   await expect(
     types.getByRole("button", { name: "Resolutions", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(table(page).getByRole("row")).toHaveCount(5);
+  await expect(table(page).getByRole("row")).toHaveCount(6);
+  await expectAuthorship(table(page), "Total", [3, 2]);
   await expect(table(page).getByRole("columnheader")).toHaveText([
     "Official",
     "Authored",
@@ -98,6 +99,7 @@ test("Legislative Access opens a five-card dashboard and switches authorship tot
     "Dashboard Vice Mayor",
   );
   await expectCenteredNumbers(table(page, "Ordinances"));
+  await expectAuthorship(table(page, "Ordinances"), "Total", [2, 1]);
   await expectAuthorship(
     table(page, "Ordinances"),
     "Dashboard Official A",
@@ -151,7 +153,8 @@ test("term selection changes summaries, table rows, and linked collection terms"
     .selectOption(previous);
   await expectCounts(page, [1, 1, 1, 1, 1]);
   await expectAuthorship(table(page), "Dashboard Previous Official", [1, 0]);
-  await expect(table(page).getByRole("row")).toHaveCount(2);
+  await expectAuthorship(table(page), "Total", [1, 0]);
+  await expect(table(page).getByRole("row")).toHaveCount(3);
   await expect(
     page.locator(".legislative-summary-card").first(),
   ).toHaveAttribute(
@@ -162,12 +165,9 @@ test("term selection changes summaries, table rows, and linked collection terms"
     .getByLabel("Legislative Term", { exact: true })
     .selectOption("unassigned");
   await expectCounts(page, [1, 0, 0, 1, 0]);
-  await expectAuthorship(
-    table(page),
-    "Dashboard Unassigned Official",
-    [0, 0],
-  );
-  await expect(table(page).getByRole("row")).toHaveCount(2);
+  await expectAuthorship(table(page), "Dashboard Unassigned Official", [0, 0]);
+  await expectAuthorship(table(page), "Total", [0, 0]);
+  await expect(table(page).getByRole("row")).toHaveCount(3);
 });
 
 for (const account of ["viewer", "superadmin"]) {
