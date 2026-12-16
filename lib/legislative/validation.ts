@@ -36,9 +36,12 @@ export function parseLegislative(
   };
   if (
     form.getAll("author_id").length > 1 ||
-    form.getAll("co_author_id").length > 1
+    form.getAll("co_author_id").length > 1 ||
+    form.getAll("co_author_2_id").length > 1
   )
-    throw new Error("Choose exactly one author and at most one co-author.");
+    throw new Error(
+      "Choose exactly one author and up to two different co-authors.",
+    );
   if (form.getAll("approval_mode").length > 1)
     throw new Error("Choose one approval method.");
   if (form.getAll("archive_filename").length > 1)
@@ -125,7 +128,18 @@ export function parseLegislative(
       );
       const authorId = text("author_id", false) || null;
       const coAuthorId = text("co_author_id", false) || null;
-      if (approvalMode === "mass_motion" && (authorId || coAuthorId))
+      // Older clients omit the new slot. Keep its saved value on authored
+      // edits; an explicitly blank slot removes it. Mass motion clears it.
+      const coAuthor2Id = form.has("co_author_2_id")
+        ? text("co_author_2_id", false) || null
+        : approvalMode === "authored" &&
+            typeof existing?.co_author_2_id === "string"
+          ? existing.co_author_2_id
+          : null;
+      if (
+        approvalMode === "mass_motion" &&
+        (authorId || coAuthorId || coAuthor2Id)
+      )
         throw new Error(
           "Mass motion cannot have an individual author or co-author.",
         );
@@ -138,6 +152,7 @@ export function parseLegislative(
         approval_mode: approvalMode,
         author_id: authorId,
         co_author_id: coAuthorId,
+        co_author_2_id: coAuthor2Id,
         committee_id: text("committee_id"),
         session_id: text("session_id", false) || null,
         summary: text("summary"),
@@ -147,8 +162,13 @@ export function parseLegislative(
         row.year !== Number(String(row.date_approved).slice(0, 4))
       )
         throw new Error("Year must match the document date.");
-      if (row.author_id && row.author_id === row.co_author_id)
-        throw new Error("Author and co-author must be different officials.");
+      if (coAuthor2Id && !coAuthorId)
+        throw new Error(
+          "Choose the first co-author before a second co-author.",
+        );
+      const people = [authorId, coAuthorId, coAuthor2Id].filter(Boolean);
+      if (new Set(people).size !== people.length)
+        throw new Error("Author and co-authors must be different officials.");
       if (form.has("archive_operation")) {
         // The Save action resolves new destinations after staff/RLS checks.
         // A keep operation never silently renames an existing attachment.

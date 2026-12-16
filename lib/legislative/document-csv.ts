@@ -8,6 +8,7 @@ export const DOCUMENT_CSV_HEADERS = [
   "description",
   "author_id",
   "co_author_id",
+  "co_author_2_id",
   "committee_id",
   "session_id",
   "attachment_url",

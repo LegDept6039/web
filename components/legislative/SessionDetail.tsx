@@ -5,6 +5,7 @@ import { PageHero } from "@/components/shared/ui";
 import { formatDate } from "@/lib/utils";
 import { archiveDateYear, archivePdfUrl } from "@/lib/legislative/archive-path";
 import { documentNumberForDisplay } from "@/lib/legislative/document-number";
+import { documentAuthorshipSummary } from "@/lib/legislative/document-authorship";
 import styles from "./SessionDetail.module.css";
 
 function PassedDocuments({
@@ -48,9 +49,7 @@ function PassedDocuments({
                 <td>
                   <p className={styles.documentTitle}>{document.title}</p>
                   <p className={styles.authorship}>
-                    {document.approvalMode === "mass_motion"
-                      ? "Approval: Mass motion"
-                      : `Author: ${document.author}${document.coAuthor ? ` · Co-author: ${document.coAuthor}` : ""}`}
+                    {documentAuthorshipSummary(document, " · ")}
                   </p>
                 </td>
                 <td>
@@ -61,8 +60,8 @@ function PassedDocuments({
                     View record
                     <ArrowUpRight size={14} aria-hidden="true" />
                     <span className="sr-only">
-                      : {kind === "ordinances" ? "Ordinance" : "Resolution"}{" "}
-                      No. {documentNumberForDisplay(document.number, document.year)}
+                      : {kind === "ordinances" ? "Ordinance" : "Resolution"} No.{" "}
+                      {documentNumberForDisplay(document.number, document.year)}
                     </span>
                   </Link>
                 </td>

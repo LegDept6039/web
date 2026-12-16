@@ -287,3 +287,59 @@ test("homepage reads stop at four with stable ordering and publication filters",
     4,
   );
 });
+
+test("document adapters select and decode a joined second coauthor without inventing a legacy column", async () => {
+  for (const collection of ["ordinances", "resolutions"] as const) {
+    const record = {
+      id: "two-coauthors",
+      number: "001",
+      title: "Document",
+      date_approved: "2026-12-16",
+      year: 2026,
+      author: "Stale author",
+      co_author: "Stale coauthor",
+      status: "Approved",
+      summary: "Body",
+      is_sample: false,
+      author_id: "a",
+      co_author_id: "b",
+      co_author_2_id: "c",
+      author_record: { name: "Author A" },
+      co_author_record: { name: "Coauthor B" },
+      co_author_2_record: { name: "Coauthor C" },
+    };
+    const result = await readSupabaseCollection(
+      collection,
+      config,
+      async (url) => {
+        const select = new URL(url).searchParams.get("select")!;
+        expect(select).toContain("co_author_2_id");
+        expect(select).toContain(
+          "co_author_2_record:officials!co_author_2_id(name)",
+        );
+        expect(select.split(",")).not.toContain("co_author_2");
+        return Response.json([record], {
+          headers: { "content-range": "0-0/1" },
+        });
+      },
+    );
+    expect(result[0]).toMatchObject({
+      author: "Author A",
+      coAuthor: "Coauthor B",
+      coAuthor2Id: "c",
+      coAuthor2: "Coauthor C",
+    });
+    expect(
+      decodeRecord(collection, { ...record, co_author_2_id: null }),
+    ).not.toHaveProperty("coAuthor2");
+    expect(
+      decodeRecord(collection, { ...record, co_author_2_record: null }),
+    ).not.toHaveProperty("coAuthor2");
+    expect(
+      decodeRecord(collection, {
+        ...record,
+        co_author_2_record: { name: 123 },
+      }),
+    ).not.toHaveProperty("coAuthor2");
+  }
+});

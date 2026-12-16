@@ -19,10 +19,12 @@ export function Hero() {
             <span className="hero-location">
               <span /> WESTERN CEBU, PHILIPPINES
             </span>
+            <h2>Experience</h2>
             <h1>
-              <em>Pinamungajan </em></h1>
-           
-              <h2> 
+              <em>Pinamungajan </em>
+            </h1>
+
+            <h2>
               Our Pride,
               <br />
               Your Destination.

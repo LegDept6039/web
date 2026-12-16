@@ -68,6 +68,9 @@ function fixture(rows: Record<string, unknown>[], cap = 500) {
                   : r.author_id
                     ? ""
                     : r.co_author || "",
+                r.co_author_2_id
+                  ? (r.co_author_2_record as { name?: string })?.name || ""
+                  : "",
               ]),
         ].some((value) => regex.test(String(value))),
       );
@@ -457,4 +460,55 @@ test("explicit mock reads preserve pagination, term/year filters and literal sea
   expect(
     readMockResolutionArchive({ term: "past-term" }, documents).total,
   ).toBe(0);
+});
+
+test("second coauthor names participate in public search and slim DTOs", async () => {
+  const rows = [
+    row(1, {
+      author_id: "a",
+      co_author_id: "b",
+      co_author_2_id: "c",
+      author_record: { name: "Author A" },
+      co_author_record: { name: "Coauthor B" },
+      co_author_2_record: { name: "Second Coauthor C" },
+    }),
+    row(2),
+  ];
+  const source = fixture(rows);
+  const result = await readResolutionArchive(
+    { term: "current-term", q: "Second Coauthor" },
+    config,
+    source.request,
+  );
+  expect(result.total).toBe(1);
+  expect(result.documents[0]).toMatchObject({
+    id: "resolution-001",
+    coAuthor2: "Second Coauthor C",
+  });
+  const search = source.calls.find(({ url }) => url.searchParams.has("or"))!.url
+    .searchParams;
+  expect(search.get("select")).toContain(
+    "co_author_2_record:officials!co_author_2_id(name)",
+  );
+  expect(search.get("coauthor2_match.name")).toBe(
+    search.get("author_match.name"),
+  );
+  expect(search.get("or")).toContain("coauthor2_match.not.is.null");
+  expect(
+    readMockResolutionArchive({ term: "current-term", q: "Second Coauthor" }, [
+      {
+        id: "mock",
+        number: "001",
+        title: "Document",
+        dateApproved: "2026-12-16",
+        year: 2026,
+        author: "Author A",
+        coAuthor: "Coauthor B",
+        coAuthor2: "Second Coauthor C",
+        status: "Approved",
+        summary: "",
+        termId: "current-term",
+      },
+    ]).documents[0].coAuthor2,
+  ).toBe("Second Coauthor C");
 });

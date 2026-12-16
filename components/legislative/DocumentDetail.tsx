@@ -6,6 +6,7 @@ import { RecordBody } from "@/components/legislative/RecordBody";
 import { ArchivePdfViewer } from "@/components/legislative/ArchivePdfViewer";
 import { formatDate } from "@/lib/utils";
 import { documentNumberForDisplay } from "@/lib/legislative/document-number";
+import { documentCoauthorNames } from "@/lib/legislative/document-authorship";
 export function DocumentDetail({
   document: d,
   kind,
@@ -21,6 +22,7 @@ export function DocumentDetail({
 }) {
   const label = kind === "ordinances" ? "Ordinance" : "Resolution";
   const numberWithYear = documentNumberForDisplay(d.number, d.year);
+  const coauthors = documentCoauthorNames(d);
   return (
     <div className="legislative-record-page">
       <PageHero
@@ -49,12 +51,12 @@ export function DocumentDetail({
                 {d.approvalMode === "mass_motion" ? "Mass motion" : d.author}
               </dd>
             </div>
-            {d.approvalMode !== "mass_motion" && d.coAuthor && (
-              <div>
-                <dt>Co-author</dt>
-                <dd>{d.coAuthor}</dd>
+            {coauthors.map((name, index) => (
+              <div key={name}>
+                <dt>{index === 0 ? "Co-author" : "Second co-author"}</dt>
+                <dd>{name}</dd>
               </div>
-            )}
+            ))}
             {d.committeeName && (
               <div>
                 <dt>Category</dt>

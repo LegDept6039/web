@@ -15,6 +15,13 @@ export function LegislativeAuthorshipTable({
   const [type, setType] = useState<"resolutions" | "ordinances">("resolutions");
   const label = type === "resolutions" ? "Resolutions" : "Ordinances";
   const available = officialsAvailable && authorshipAvailable[type];
+  const totals = officials.reduce(
+    (total, official) => ({
+      authored: total.authored + official[type].authored,
+      coauthored: total.coauthored + official[type].coauthored,
+    }),
+    { authored: 0, coauthored: 0 },
+  );
   return (
     <section
       className="legislative-authorship"
@@ -37,7 +44,9 @@ export function LegislativeAuthorshipTable({
               key={option}
               type="button"
               aria-pressed={type === option}
-              aria-controls={available ? "legislative-authorship-table" : undefined}
+              aria-controls={
+                available ? "legislative-authorship-table" : undefined
+              }
               onClick={() => setType(option)}
             >
               {option === "resolutions" ? "Resolutions" : "Ordinances"}
@@ -86,7 +95,18 @@ export function LegislativeAuthorshipTable({
                 </tr>
               )}
             </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td>{totals.authored.toLocaleString("en-PH")}</td>
+                <td>{totals.coauthored.toLocaleString("en-PH")}</td>
+              </tr>
+            </tfoot>
           </table>
+          <p className="legislative-authorship-note">
+            Totals cover the officials shown in the selected term. Each
+            co-author receives one credit per document.
+          </p>
         </div>
       )}
     </section>

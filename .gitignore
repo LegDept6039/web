@@ -13,4 +13,8 @@ playwright-report/
 /.pdf-tools/
 __pycache__/
 test-results-mobile/
+# Local reports, screenshots, import working copies and archived checkouts.
+/outputs/
+# Office workbook lock files.
+~$*.xlsx
 !.env.example

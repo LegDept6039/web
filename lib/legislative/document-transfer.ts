@@ -87,7 +87,7 @@ export async function readDocumentExport(
   authorizeDocumentTransfer(context, officeId, type, "read");
   const table = definitions[documentCollection(type)].table;
   const columns = numbered(type)
-    ? "id,title,number,date_approved,summary,author_id,co_author_id,committee_id,session_id,pdf_url,approval_mode"
+    ? "id,title,number,date_approved,summary,author_id,co_author_id,co_author_2_id,committee_id,session_id,pdf_url,approval_mode"
     : "id,title,date,description,session_id,file_url";
   const rows: DocumentCsvRow[] = [];
   let bytes = 0;
@@ -130,6 +130,7 @@ export async function readDocumentExport(
         description: text(item.summary ?? item.description),
         author_id: text(item.author_id),
         co_author_id: text(item.co_author_id),
+        co_author_2_id: text(item.co_author_2_id),
         committee_id: text(item.committee_id),
         session_id: text(item.session_id),
         attachment_url: text(item.pdf_url ?? item.file_url),
@@ -255,6 +256,7 @@ export async function prepareDocumentImport(
           input.number,
           input.author_id,
           input.co_author_id,
+          input.co_author_2_id,
           input.committee_id,
           input.approval_mode,
         ].some((value) => value.trim())
@@ -272,6 +274,7 @@ export async function prepareDocumentImport(
         "number",
         "author_id",
         "co_author_id",
+        "co_author_2_id",
         "committee_id",
         "session_id",
         "approval_mode",
@@ -289,6 +292,7 @@ export async function prepareDocumentImport(
       for (const column of [
         "author_id",
         "co_author_id",
+        "co_author_2_id",
         "committee_id",
         "session_id",
       ] as const) {
@@ -327,7 +331,7 @@ export async function prepareDocumentImport(
             "Choose related records from this Legislative office and term. Download Reference IDs to find valid records.",
           );
         if (
-          ["author_id", "co_author_id"].includes(column) &&
+          ["author_id", "co_author_id", "co_author_2_id"].includes(column) &&
           related.legislative_role !== "SANGGUNIANG_BAYAN"
         )
           throw new Error(

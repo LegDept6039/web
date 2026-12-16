@@ -12,6 +12,7 @@ export type ResolutionListItem = Pick<
   | "year"
   | "author"
   | "coAuthor"
+  | "coAuthor2"
   | "status"
   | "approvalMode"
 >;
@@ -107,6 +108,7 @@ function listItem(document: LegislativeDocument): ResolutionListItem {
     year: document.year,
     author: document.author,
     ...(document.coAuthor ? { coAuthor: document.coAuthor } : {}),
+    ...(document.coAuthor2 ? { coAuthor2: document.coAuthor2 } : {}),
     status: document.status,
     ...(document.approvalMode ? { approvalMode: document.approvalMode } : {}),
   };
@@ -137,16 +139,17 @@ function pageParams(
 ) {
   const params = scopeParams(state.term);
   let select =
-    "id,number,title,date_approved,year,author,co_author,status,approval_mode,author_id,co_author_id,author_record:officials!author_id(name),co_author_record:officials!co_author_id(name)";
+    "id,number,title,date_approved,year,author,co_author,status,approval_mode,author_id,co_author_id,co_author_2_id,author_record:officials!author_id(name),co_author_record:officials!co_author_id(name),co_author_2_record:officials!co_author_2_id(name)";
   if (state.year !== "all") params.set("year", `eq.${state.year}`);
   if (state.query) {
     const { regex, quoted: pattern } = literalSearch(state.query);
     select +=
-      ",author_match:officials!author_id(),coauthor_match:officials!co_author_id()";
+      ",author_match:officials!author_id(),coauthor_match:officials!co_author_id(),coauthor2_match:officials!co_author_2_id()";
     // An isolated column filter does not use OR's quoted-value grammar.
     params.set("author_match.name", `imatch.${regex}`);
     params.set("coauthor_match.name", `imatch.${regex}`);
-    const authored = `and(or(approval_mode.is.null,approval_mode.neq.mass_motion),or(author_match.not.is.null,coauthor_match.not.is.null,and(author_id.is.null,author.imatch.${pattern}),and(author_id.is.null,co_author_id.is.null,co_author.imatch.${pattern})))`;
+    params.set("coauthor2_match.name", `imatch.${regex}`);
+    const authored = `and(or(approval_mode.is.null,approval_mode.neq.mass_motion),or(author_match.not.is.null,coauthor_match.not.is.null,coauthor2_match.not.is.null,and(author_id.is.null,author.imatch.${pattern}),and(author_id.is.null,co_author_id.is.null,co_author.imatch.${pattern})))`;
     const massMotion = "mass motion".includes(state.query.toLowerCase())
       ? ",approval_mode.eq.mass_motion"
       : "";
@@ -332,7 +335,7 @@ export function readMockResolutionArchive(
           d.title,
           ...(d.approvalMode === "mass_motion"
             ? ["Mass motion"]
-            : [d.author, d.coAuthor || ""]),
+            : [d.author, d.coAuthor || "", d.coAuthor2 || ""]),
         ].some((value) =>
           value.toLowerCase().includes(state.query.toLowerCase()),
         ),

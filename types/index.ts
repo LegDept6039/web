@@ -18,6 +18,7 @@ export interface LegislativeDocument extends ContentRecord {
   termId?: string;
   authorId?: string;
   coAuthorId?: string;
+  coAuthor2Id?: string;
   committeeId?: string;
   sessionId?: string;
   committeeName?: string;
@@ -29,6 +30,7 @@ export interface LegislativeDocument extends ContentRecord {
   year: number;
   author: string;
   coAuthor?: string;
+  coAuthor2?: string;
   status: string;
   summary: string;
   pdfUrl?: string;

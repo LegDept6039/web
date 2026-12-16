@@ -40,6 +40,20 @@ function transferHarness(documents: RecordRow[] = []) {
         term_id: termId,
         legislative_role: "SANGGUNIANG_BAYAN",
       },
+      ...["sb-coauthor-one", "sb-coauthor-two"].map((id) => ({
+        id,
+        office_id: officeId,
+        content_scope: "legislative",
+        term_id: termId,
+        legislative_role: "SANGGUNIANG_BAYAN",
+      })),
+      {
+        id: "other-office-coauthor",
+        office_id: "another-office",
+        content_scope: "legislative",
+        term_id: termId,
+        legislative_role: "SANGGUNIANG_BAYAN",
+      },
     ],
     committees: [
       {
@@ -241,6 +255,64 @@ test("older CSV imports default to authored approval and still require an author
     status: 400,
     errors: [expect.stringMatching(/author/i)],
   });
+});
+
+test("two coauthors round-trip through CSV and require same-office references", async () => {
+  for (const type of ["ordinance", "resolution"] as const) {
+    const { transfer, context } = transferHarness();
+    const input = source({
+      approval_mode: "authored",
+      author_id: "sb-author",
+      co_author_id: "sb-coauthor-one",
+      co_author_2_id: "sb-coauthor-two",
+    });
+    const imported = await transfer.prepareDocumentImport(
+      context,
+      officeId,
+      type,
+      input,
+    );
+    expect(imported[0]).toMatchObject({
+      author_id: "sb-author",
+      co_author_id: "sb-coauthor-one",
+      co_author_2_id: "sb-coauthor-two",
+    });
+    const exported = transferHarness([
+      {
+        ...imported[0],
+        published: true,
+        office_id: officeId,
+        content_scope: "legislative",
+      },
+    ]);
+    const rows = await exported.transfer.readDocumentExport(
+      exported.context,
+      officeId,
+      type,
+    );
+    expect(rows[0].co_author_2_id).toBe("sb-coauthor-two");
+    expect(parseDocumentCsv(serializeDocumentCsv(rows))[0].co_author_2_id).toBe(
+      "sb-coauthor-two",
+    );
+    expect(
+      await importError(
+        transfer.prepareDocumentImport(
+          context,
+          officeId,
+          type,
+          source({
+            approval_mode: "authored",
+            author_id: "sb-author",
+            co_author_id: "sb-coauthor-one",
+            co_author_2_id: "other-office-coauthor",
+          }),
+        ),
+      ),
+    ).toMatchObject({
+      status: 400,
+      errors: [expect.stringContaining("this Legislative office and term")],
+    });
+  }
 });
 
 test("a conflicting author/co-author or unknown approval rejects the whole import", async () => {

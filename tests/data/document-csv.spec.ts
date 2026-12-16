@@ -17,6 +17,7 @@ test("CSV preserves Unicode, quoted commas, quotes, multiline text and reference
     description: "First paragraph.\r\nSecond paragraph: piñata.\nThird line.",
     author_id: "legacy-author",
     co_author_id: "",
+    co_author_2_id: "second-coauthor",
     committee_id: "legacy-committee",
     session_id: "legacy-session",
     attachment_url: "https://example.test/reference.pdf",

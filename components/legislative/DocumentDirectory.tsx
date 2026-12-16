@@ -6,6 +6,10 @@ import type { LegislativeDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/ui";
 import { documentNumberForDisplay } from "@/lib/legislative/document-number";
+import {
+  documentAuthorshipSummary,
+  documentCoauthorNames,
+} from "@/lib/legislative/document-authorship";
 export function DocumentDirectory({
   documents,
   kind,
@@ -21,7 +25,7 @@ export function DocumentDirectory({
   const filtered = documents.filter(
     (d) =>
       (year === "all" || String(d.year) === year) &&
-      `${documentNumberForDisplay(d.number, d.year)} ${d.title} ${d.approvalMode === "mass_motion" ? "Mass motion" : `${d.author} ${d.coAuthor ?? ""}`}`
+      `${documentNumberForDisplay(d.number, d.year)} ${d.title} ${d.approvalMode === "mass_motion" ? "Mass motion" : `${d.author} ${documentCoauthorNames(d).join(" ")}`}`
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
   );
@@ -90,11 +94,7 @@ export function DocumentDirectory({
                 </td>
                 <td className="record-title">
                   <h2>{d.title}</h2>
-                  <p>
-                    {d.approvalMode === "mass_motion"
-                      ? "Approval: Mass motion"
-                      : `Author: ${d.author}${d.coAuthor ? ` | Co-author: ${d.coAuthor}` : ""}`}
-                  </p>
+                  <p>{documentAuthorshipSummary(d)}</p>
                   <span className="status">{d.status}</span>
                 </td>
                 <td data-label="Approved">{formatDate(d.dateApproved)}</td>

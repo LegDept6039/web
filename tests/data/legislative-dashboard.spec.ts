@@ -208,6 +208,76 @@ test("dashboard counts its office and term and attributes published measures by 
   ).toContain("legislative_role");
 });
 
+test("each of two coauthors receives one credit per document, with duplicate IDs counted once", async () => {
+  const { client, requests } = fixture({
+    officials: [
+      scoped("a", { name: "Author" }),
+      scoped("b", { name: "First coauthor" }),
+      scoped("c", { name: "Second coauthor" }),
+    ],
+    ordinances: [
+      scoped("two-coauthors", {
+        author_id: "a",
+        co_author_id: "b",
+        co_author_2_id: "c",
+      }),
+      scoped("duplicate-legacy-ids", {
+        author_id: "a",
+        co_author_id: "b",
+        co_author_2_id: "b",
+      }),
+      scoped("unmatched-second", {
+        author_id: "a",
+        co_author_id: "c",
+        co_author_2_id: "unavailable",
+      }),
+      scoped("unpublished", {
+        author_id: "a",
+        co_author_id: "b",
+        co_author_2_id: "c",
+        published: false,
+      }),
+    ],
+    resolutions: [
+      scoped("two-coauthors", {
+        author_id: "b",
+        co_author_id: "a",
+        co_author_2_id: "c",
+      }),
+      scoped("first-only", {
+        author_id: "a",
+        co_author_id: "b",
+        co_author_2_id: null,
+      }),
+    ],
+  });
+  const result = await loadLegislativeDashboard(client, office, term);
+  expect(result.counts.ordinances).toBe(3);
+  expect(result.counts.resolutions).toBe(2);
+  expect(
+    result.officials.find((official) => official.id === "a"),
+  ).toMatchObject({
+    ordinances: { authored: 3, coauthored: 0 },
+    resolutions: { authored: 1, coauthored: 1 },
+  });
+  expect(
+    result.officials.find((official) => official.id === "b"),
+  ).toMatchObject({
+    ordinances: { authored: 0, coauthored: 2 },
+    resolutions: { authored: 1, coauthored: 1 },
+  });
+  expect(
+    result.officials.find((official) => official.id === "c"),
+  ).toMatchObject({
+    ordinances: { authored: 0, coauthored: 2 },
+    resolutions: { authored: 0, coauthored: 1 },
+  });
+  for (const request of requests.filter((request) =>
+    ["ordinances", "resolutions"].includes(request.table),
+  ))
+    expect(request.columns.split(",")).toContain("co_author_2_id");
+});
+
 test("unassigned and absent terms stay isolated and empty results remain valid zeros", async () => {
   for (const selected of ["unassigned", "none"]) {
     const { client, requests } = fixture({
