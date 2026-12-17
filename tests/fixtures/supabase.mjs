@@ -320,6 +320,8 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
     { id: '20000000-0000-4000-8000-000000000001', name: 'Current Council', start_date: '2025-07-01', end_date: '2028-06-30', updated_at: now },
     { id: '20000000-0000-4000-8000-000000000002', name: 'Previous Council', start_date: '2022-07-01', end_date: '2025-06-30', updated_at: now },
   ];
+  if (process.env.PORTAL_OPTIONAL_TERM_NAME_TEST_FIXTURE === '1')
+    legislative_terms[0].name = '';
   const committee_master = ['Current Committee', 'Committee desktop', 'Committee mobile'].map((name, i) => ({id: `30000000-0000-4000-8000-00000000000${i+1}`,name,sort_order:i,updated_at:now}));
   if (process.env.PORTAL_COMMITTEE_MASTER_TEST_FIXTURE === "1")
     for (let index=4; index<=25; index++) committee_master.push({id:`30000000-0000-4000-8000-${String(index).padStart(12,'0')}`, name:index === 4 ? 'Committee for Long Catalog Names, Community Organizations, Public Participation and Administrative Coordination' : `Additional Standing Committee ${index}`,sort_order:index,updated_at:now});

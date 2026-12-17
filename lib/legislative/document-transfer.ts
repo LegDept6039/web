@@ -10,6 +10,7 @@ import { DOCUMENT_CSV_MAX_ROWS, type DocumentCsvRow } from "./document-csv";
 import { parseLegislative } from "./validation";
 import { assignRecordTerm } from "./term-assignment";
 import { getTerms } from "./terms-server";
+import { termDisplayName } from "./terms";
 
 export const DOCUMENT_EXPORT_MAX_ROWS = 5000;
 export const DOCUMENT_EXPORT_MAX_BYTES = 10 * 1024 * 1024;
@@ -163,7 +164,10 @@ export async function readDocumentReferences(
 ) {
   authorizeDocumentTransfer(context, officeId, "ordinance", "read");
   const terms = new Map(
-    (await getTerms(context.client)).map((term) => [term.id, term.name]),
+    (await getTerms(context.client)).map((term) => [
+      term.id,
+      term.name.trim() || termDisplayName(term),
+    ]),
   );
   const output: string[][] = [];
   let bytes = 0;

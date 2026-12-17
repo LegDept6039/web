@@ -1,5 +1,11 @@
 # Legislative Terms (migration 019)
 
+## Optional name and required dates (migration 044)
+
+Apply the contents of [migration 044](../supabase/migrations/202612170044_optional_legislative_term_name.sql) once after 043 before deploying this update. It allows the term name to be blank or omitted, retains the 150-character limit, and preserves existing term rows, IDs, relationships, timestamps, access policies and automatic committee creation. It has not been applied to the hosted database by this implementation.
+
+In **Superadmin > Legislative Terms**, **Term Name** is optional. **Start Date** and **End Date** remain required and provide the displayed years. Existing date ordering, non-overlap and linked-record protections remain enforced. Unnamed terms display their year range, for example `2022-2025`; the active term uses the existing `2025-Current` format. Named terms keep their existing labels. Reference-ID exports use the year range for unnamed terms rather than calling them unassigned.
+
 ## Document authors and automatic sessions (migration 021)
 
 Apply the contents of `supabase/migrations/202611180021_document_session_authors.sql` after 020. No hosted migration is applied by this implementation. Authors and co-authors must be Sangguniang Bayan members in the document's office and term; the Vice-Mayor is excluded. This restriction does not remove the Vice-Mayor from committee membership choices.

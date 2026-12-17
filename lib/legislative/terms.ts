@@ -25,13 +25,17 @@ export function termStatus(term: LegislativeTerm, today = philippineDate()) {
       ? "Previous"
       : "Current";
 }
-export function termDisplayName(term: LegislativeTerm, today = philippineDate()) {
+export function termDisplayName(
+  term: LegislativeTerm,
+  today = philippineDate(),
+) {
   const startYear = term.start_date.slice(0, 4);
   const endYear =
     termStatus(term, today) === "Current"
       ? "Current"
       : term.end_date.slice(0, 4);
-  return `${term.name} ${startYear}-${endYear}`;
+  const name = term.name.trim();
+  return `${name ? `${name} ` : ""}${startYear}-${endYear}`;
 }
 export function selectedTerm(
   terms: LegislativeTerm[],
@@ -53,8 +57,8 @@ export function validateTerm(name: string, start: string, end: string) {
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value)) &&
     new Date(value).toISOString().slice(0, 10) === value;
-  if (!name.trim() || name.trim().length > 150)
-    throw new Error("Enter a term name of up to 150 characters.");
+  if (name.trim().length > 150)
+    throw new Error("Term name must be 150 characters or fewer.");
   if (!valid(start) || !valid(end) || start > end)
     throw new Error("Enter valid dates with the end on or after the start.");
 }

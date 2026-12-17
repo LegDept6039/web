@@ -3,6 +3,8 @@ import {
   termForDate,
   selectedTerm,
   termStatus,
+  termDisplayName,
+  validateTerm,
 } from "../../lib/legislative/terms";
 import { test, expect } from "@playwright/test";
 import { PGlite } from "@electric-sql/pglite";
@@ -299,6 +301,41 @@ test("Philippine midnight switches current term and date boundaries are inclusiv
   expect(termForDate(terms, "2028-06-30")?.id).toBe(current);
   expect(termStatus(terms[0], midnight)).toBe("Previous");
   expect(selectedTerm(terms, previous, midnight)).toBe("none");
+});
+
+test("unnamed terms display their years without hiding their current status", () => {
+  const term = {
+    id: current,
+    name: "",
+    start_date: "2025-07-01",
+    end_date: "2028-06-30",
+  };
+  expect(termDisplayName(term, "2024-01-01")).toBe("2025-2028");
+  expect(termDisplayName(term, "2026-12-17")).toBe("2025-Current");
+  expect(termDisplayName(term, "2029-01-01")).toBe("2025-2028");
+  expect(termDisplayName({ ...term, name: "   " }, "2026-12-17")).toBe(
+    "2025-Current",
+  );
+  expect(termDisplayName({ ...term, name: "17th" }, "2026-12-17")).toBe(
+    "17th 2025-Current",
+  );
+});
+
+test("term names are optional while valid ordered dates remain mandatory", () => {
+  for (const name of ["", "  ", "17th", "x".repeat(150)])
+    expect(() => validateTerm(name, "2025-07-01", "2028-06-30")).not.toThrow();
+  expect(() =>
+    validateTerm("x".repeat(151), "2025-07-01", "2028-06-30"),
+  ).toThrow(/150/);
+  for (const [start, end] of [
+    ["", "2028-06-30"],
+    ["2025-07-01", ""],
+    ["", ""],
+    ["2025", "2028"],
+    ["2026-02-30", "2028-06-30"],
+    ["2028-07-01", "2028-06-30"],
+  ])
+    expect(() => validateTerm("", start, end)).toThrow(/valid dates/);
 });
 
 test("date-based sessions, resolutions and executive orders recalculate terms on edits", async () => {

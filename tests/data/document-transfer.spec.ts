@@ -11,6 +11,7 @@ import {
   type DocumentCsvRow,
 } from "../../lib/legislative/document-csv";
 import { parseLegislative } from "../../lib/legislative/validation";
+import * as terms from "../../lib/legislative/terms";
 import type { OfficeContext } from "../../lib/offices/server";
 import type * as DocumentTransfer from "../../lib/legislative/document-transfer";
 
@@ -18,7 +19,10 @@ const officeId = "legislative-office";
 const termId = "current-term";
 type RecordRow = Record<string, unknown>;
 
-function transferHarness(documents: RecordRow[] = []) {
+function transferHarness(
+  documents: RecordRow[] = [],
+  termRecords: terms.LegislativeTerm[] = [],
+) {
   const requests: { table: string; columns: string }[] = [];
   const records: Record<string, RecordRow[]> = {
     ordinances: documents,
@@ -131,7 +135,8 @@ function transferHarness(documents: RecordRow[] = []) {
           row.session_id = "date-session";
       },
     },
-    "./terms-server": { getTerms: async () => [] },
+    "./terms-server": { getTerms: async () => termRecords },
+    "./terms": terms,
   };
   const exports = {};
   runInNewContext(
@@ -188,6 +193,30 @@ function source(overrides: Partial<DocumentCsvRow> = {}) {
     ]),
   );
 }
+
+test("reference exports identify unnamed terms by years instead of Unassigned", async () => {
+  for (const [name, expected] of [
+    ["", "2022-2025"],
+    ["Previous Council", "Previous Council"],
+  ]) {
+    const { transfer, context } = transferHarness(
+      [],
+      [
+        {
+          id: termId,
+          name,
+          start_date: "2022-07-01",
+          end_date: "2025-06-30",
+        },
+      ],
+    );
+    const references = await transfer.readDocumentReferences(context, officeId);
+    expect(references.length).toBeGreaterThan(0);
+    expect(
+      references.every((row) => row[3] === termId && row[4] === expected),
+    ).toBe(true);
+  }
+});
 
 async function importError(promise: Promise<unknown>) {
   try {

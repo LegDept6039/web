@@ -10,8 +10,13 @@ export function TermForm({ term }: { term?: LegislativeTerm }) {
       <input type="hidden" name="id" value={term?.id || ""} />
       <input type="hidden" name="updated_at" value={term?.updated_at || ""} />
       <label>
-        Term Name
-        <input name="name" required maxLength={150} defaultValue={term?.name} />
+        Term Name (optional)
+        <input
+          name="name"
+          aria-label="Term Name"
+          maxLength={150}
+          defaultValue={term?.name}
+        />
       </label>
       <label>
         Start Date
@@ -32,8 +37,9 @@ export function TermForm({ term }: { term?: LegislativeTerm }) {
         />
       </label>
       <p className="staff-note">
-        Displayed years are added automatically from the dates. Status follows
-        Philippine time automatically. Dates cannot overlap another term.
+        The date range is required and provides the displayed years. Leave the
+        name blank to display the year range only. Status follows Philippine
+        time automatically. Dates cannot overlap another term.
       </p>
       {!term && (
         <p className="staff-note">
