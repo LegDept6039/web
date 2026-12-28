@@ -6,6 +6,7 @@ import { definitions } from "@/lib/content/schema";
 import { isDocumentCollection } from "@/lib/legislative/config";
 import { legislativeOptions } from "@/lib/legislative/server";
 import { archivePdfUrl } from "@/lib/legislative/archive-path";
+import { formatDate } from "@/lib/utils";
 export default async function Page({
   params,
 }: {
@@ -59,7 +60,7 @@ export default async function Page({
       <dl>
         {[
           ["Document number", r.number],
-          ["Date", r.date_approved || r.date],
+          ["Date", formatDate(r.date_approved || r.date)],
           ["Year", r.year],
           ["Archive PDF path", r.archive_path],
           [

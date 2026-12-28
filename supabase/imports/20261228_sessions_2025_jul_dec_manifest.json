@@ -1,0 +1,358 @@
+{
+  "source_file": "Pinamungajan_SB_2025_Agenda_Dates.xlsx",
+  "source_sha256": "ed9641f68762f6defd488ce3280f1bc7b24ecf7f654deb497116d29956ea601e",
+  "source_sheet": "17th Term (2025–2028)",
+  "prepared_on": "2026-12-28",
+  "applied_to_hosted_database": false,
+  "scope": "July-December 2025 only, explicitly selected by the user",
+  "user_corrections": [
+    {
+      "source_row": 6,
+      "date": "2025-07-01",
+      "field": "name",
+      "value": "1st Inaugural Session",
+      "session_number_unchanged": true,
+      "stored_type_unchanged": "Regular session"
+    }
+  ],
+  "reviewed_live_state_at": "2026-12-28T03:11:39.733Z",
+  "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+  "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+  "existing_term_sessions_reviewed": 46,
+  "summary": {
+    "numbered_sessions": 25,
+    "regular": 23,
+    "special": 2,
+    "expected_new": 24,
+    "reuse_unchanged": 1,
+    "non_session_dates_excluded": 4
+  },
+  "rows": [
+    {
+      "source_row": 6,
+      "date": "2025-07-01",
+      "number": "1",
+      "type": "Regular session",
+      "name": "1st Inaugural Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 7,
+      "date": "2025-07-07",
+      "number": "2",
+      "type": "Regular session",
+      "name": "2nd Regular Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 8,
+      "date": "2025-07-14",
+      "number": "3",
+      "type": "Regular session",
+      "name": "3rd Regular Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 9,
+      "date": "2025-07-21",
+      "number": "4",
+      "type": "Regular session",
+      "name": "4th Regular Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 10,
+      "date": "2025-07-28",
+      "number": "5",
+      "type": "Regular session",
+      "name": "5th Regular Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 11,
+      "date": "2025-08-04",
+      "number": "6",
+      "type": "Regular session",
+      "name": "6th Regular Session",
+      "source_basis": "SB archive",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": "982765fc-7b11-465e-8565-4739d98fdd32",
+      "existing_name": "6th REGULAR SESSION"
+    },
+    {
+      "source_row": 12,
+      "date": "2025-08-11",
+      "number": "7",
+      "type": "Regular session",
+      "name": "7th Regular Session",
+      "source_basis": "Inferred (Res. 101)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 13,
+      "date": "2025-08-18",
+      "number": "8",
+      "type": "Regular session",
+      "name": "8th Regular Session",
+      "source_basis": "Inferred (Res. 112)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 15,
+      "date": "2025-09-01",
+      "number": "9",
+      "type": "Regular session",
+      "name": "9th Regular Session",
+      "source_basis": "Inferred (Res. 117)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 16,
+      "date": "2025-09-08",
+      "number": "10",
+      "type": "Regular session",
+      "name": "10th Regular Session",
+      "source_basis": "Inferred (Res. 127)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 18,
+      "date": "2025-09-22",
+      "number": "11",
+      "type": "Regular session",
+      "name": "11th Regular Session",
+      "source_basis": "Inferred (Res. 141)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 19,
+      "date": "2025-09-29",
+      "number": "12",
+      "type": "Regular session",
+      "name": "12th Regular Session",
+      "source_basis": "Res. 183 minutes",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 20,
+      "date": "2025-10-06",
+      "number": "13",
+      "type": "Regular session",
+      "name": "13th Regular Session",
+      "source_basis": "Inferred (Res. 184)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 21,
+      "date": "2025-10-13",
+      "number": "14",
+      "type": "Regular session",
+      "name": "14th Regular Session",
+      "source_basis": "Inferred (Res. 196)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 22,
+      "date": "2025-10-20",
+      "number": "15",
+      "type": "Regular session",
+      "name": "15th Regular Session",
+      "source_basis": "Inferred (Res. 203)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 23,
+      "date": "2025-10-27",
+      "number": "16",
+      "type": "Regular session",
+      "name": "16th Regular Session",
+      "source_basis": "Inferred (Res. 216)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 24,
+      "date": "2025-11-03",
+      "number": "17",
+      "type": "Regular session",
+      "name": "17th Regular Session",
+      "source_basis": "Inferred (Res. 223)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 25,
+      "date": "2025-11-10",
+      "number": "18",
+      "type": "Regular session",
+      "name": "18th Regular Session",
+      "source_basis": "Inferred (Res. 229)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 26,
+      "date": "2025-11-17",
+      "number": "19",
+      "type": "Regular session",
+      "name": "19th Regular Session",
+      "source_basis": "Inferred (Res. 237)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 27,
+      "date": "2025-11-24",
+      "number": "20",
+      "type": "Regular session",
+      "name": "20th Regular Session",
+      "source_basis": "Inferred (Res. 242)",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 28,
+      "date": "2025-12-01",
+      "number": "21",
+      "type": "Regular session",
+      "name": "21st Regular Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 30,
+      "date": "2025-12-09",
+      "number": "1",
+      "type": "Special session",
+      "name": "1st Special Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 31,
+      "date": "2025-12-15",
+      "number": "22",
+      "type": "Regular session",
+      "name": "22nd Regular Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 32,
+      "date": "2025-12-22",
+      "number": "23",
+      "type": "Regular session",
+      "name": "23rd Regular Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    },
+    {
+      "source_row": 33,
+      "date": "2025-12-26",
+      "number": "2",
+      "type": "Special session",
+      "name": "2nd Special Session",
+      "source_basis": "Session folders",
+      "office_id": "dcc6ea43-a332-45dc-90c1-bbfc5e180646",
+      "term_id": "4a551127-9393-41b8-8b55-e42c88279751",
+      "existing_id": null,
+      "existing_name": null
+    }
+  ],
+  "excluded_dates": [
+    {
+      "source_row": 14,
+      "date": "2025-08-25",
+      "reason": "Holiday"
+    },
+    {
+      "source_row": 17,
+      "date": "2025-09-15",
+      "reason": "No entry"
+    },
+    {
+      "source_row": 29,
+      "date": "2025-12-08",
+      "reason": "Holiday"
+    },
+    {
+      "source_row": 34,
+      "date": "2025-12-29",
+      "reason": "Work suspension"
+    }
+  ],
+  "other_sheet": {
+    "name": "16th Term (2022–2025)",
+    "decision": "Excluded at the user's request; no session numbers were supplied."
+  }
+}

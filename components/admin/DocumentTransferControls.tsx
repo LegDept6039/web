@@ -192,16 +192,19 @@ function TransferForm({
             <p className="staff-note">
               Up to 100 records and 2 MB per file. Use YYYY-MM-DD dates.
               {selectedType === "ordinance" || selectedType === "resolution"
-                ? " A number and committee are required. Use approval_mode=authored with an author and up to two distinct co-authors, or approval_mode=mass_motion with all author fields blank. Download Reference IDs for officials and committees in the same term. The date automatically links the matching session; no session ID is needed when there is one match."
+                ? " A number, approval date and committee are required. Use approval_mode=authored with an author and up to two distinct co-authors, or approval_mode=mass_motion with all author fields blank. Download Reference IDs for officials and committees in the same term."
                 : selectedType === "executive-order"
                   ? " The issuance date determines the Legislative Term."
-                  : " The date automatically links the matching session; no session ID is needed when there is one match."}
+                  : " A document date covered by a Legislative Term is required."}
             </p>
             {selectedType !== "executive-order" && (
               <p className="staff-note">
-                The session must already exist in the same office and term. If
-                multiple sessions share the date, add a session_id column with
-                the correct ID from Reference IDs.
+                Session links are optional for every document date. Leave
+                session_id blank to keep the document unlinked, even when a
+                matching session exists. To link a session, use its ID from
+                Reference IDs; it must match the document date, office and term.
+                The import result will tell you when matching sessions are
+                available for an unlinked document.
               </p>
             )}
             <p className="staff-note">
@@ -225,6 +228,16 @@ function TransferForm({
                       <li key={i}>{error}</li>
                     ))}
                   </ul>
+                ) : null}
+                {result.ok && result.notices?.length ? (
+                  <>
+                    <p>Session notices</p>
+                    <ul>
+                      {result.notices.map((notice, i) => (
+                        <li key={i}>{notice}</li>
+                      ))}
+                    </ul>
+                  </>
                 ) : null}
                 {result.ok && (
                   <p>

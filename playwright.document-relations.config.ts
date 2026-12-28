@@ -5,7 +5,12 @@ if (!server || Array.isArray(server))
   throw new Error("Fixture server required");
 export default defineConfig({
   ...base,
-  testMatch: ["document-relations.spec.ts"],
+  testMatch: [
+    "document-relations.spec.ts",
+    "date-entry.spec.ts",
+    "historical-session-entry.spec.ts",
+    "optional-session-entry.spec.ts",
+  ],
   outputDir: "test-results/document-relations",
   use: { ...base.use, baseURL: "http://127.0.0.1:3021" },
   webServer: {

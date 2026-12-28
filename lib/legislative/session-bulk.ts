@@ -1,5 +1,6 @@
 import type { LegislativeTerm } from "./terms";
 import { parseLegislative } from "./validation";
+import { formatDate } from "../utils";
 
 export const BULK_SESSION_MAX_ROWS = 50;
 export interface BulkSessionInput {
@@ -62,7 +63,7 @@ export function parseBulkSessions(
         String(row.date) > term.end_date
       )
         throw new Error(
-          `Date must be within the selected term (${term.start_date} to ${term.end_date}).`,
+          `Date must be within the selected term (${formatDate(term.start_date)} to ${formatDate(term.end_date)}).`,
         );
       const identity = sessionIdentity(row);
       if (identities.has(identity))

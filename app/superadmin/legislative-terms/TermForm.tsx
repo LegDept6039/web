@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { DateInput } from "@/components/admin/DateInput";
 import type { LegislativeTerm } from "@/lib/legislative/terms";
 import { saveTerm } from "./actions";
 export function TermForm({ term }: { term?: LegislativeTerm }) {
@@ -20,18 +21,18 @@ export function TermForm({ term }: { term?: LegislativeTerm }) {
       </label>
       <label>
         Start Date
-        <input
+        <DateInput
           name="start_date"
-          type="date"
+          aria-label="Start Date"
           required
           defaultValue={term?.start_date}
         />
       </label>
       <label>
         End Date
-        <input
+        <DateInput
           name="end_date"
-          type="date"
+          aria-label="End Date"
           required
           defaultValue={term?.end_date}
         />

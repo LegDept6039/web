@@ -34,6 +34,11 @@ export function OfficialGrid({
               <p className="official-role">
                 {o.legislativeRole ? legislativeRoles[o.legislativeRole] : o.role}
               </p>
+              {o.branch === "legislative" && o.serviceYears && (
+                <p className="official-service-years">
+                  <span>Years served:</span> {o.serviceYears}
+                </p>
+              )}
             </div>
             {o.description && (
               <p className="official-description">{o.description}</p>

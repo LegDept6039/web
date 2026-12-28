@@ -7,6 +7,7 @@ export interface Official extends ContentRecord {
   id: string;
   name: string;
   role: string;
+  serviceYears?: string;
   photoUrl?: string;
   branch: "executive" | "legislative";
   description: string;

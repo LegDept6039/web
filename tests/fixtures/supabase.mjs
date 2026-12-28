@@ -440,9 +440,56 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
   }
   if (process.env.PORTAL_DOCUMENT_SESSION_TEST_FIXTURE === "1") {
     const base = sessions.find(s => s.id === 'term-session');
+    committees.push({...committees.find(c => c.id === 'term-committee'),id:'term-previous-committee',name:'Previous Committee',term_id:legislative_terms[1].id,chair_id:null,vice_chair_id:null});
     for (const [id,name,date] of [['sixth-session','6th Regular Session','2025-08-08'],['seventh-session','7th Regular Session','2025-08-09'],['special-session','Special Session','2025-08-09']])
       sessions.push({...base,id,name,date});
     officials.push({...officials.find(o => o.id === 'term-current-a'),id:'vice-mayor-session-test',name:'Vice Mayor Test',legislative_role:'MUNICIPAL_VICE_MAYOR'});
+  }
+  if (process.env.PORTAL_OFFICIAL_SERVICE_YEARS_TEST_FIXTURE === "1") {
+    const currentA = officials.find((official) => official.id === "term-current-a");
+    const currentB = officials.find((official) => official.id === "term-current-b");
+    const previous = officials.find((official) => official.id === "term-previous-a");
+    currentA.service_years = "2025–2028";
+    currentB.service_years = "2025–2027";
+    previous.service_years = "2022–2023";
+    officials.push({
+      ...currentA,
+      id: "term-current-c",
+      name: "Current Member C",
+      service_years: "2026–2028",
+      sort_order: 7,
+    });
+    for (const [table, id, title, number] of [
+      [ordinances, "service-years-ordinance", "Service years ordinance", "901"],
+      [resolutions, "service-years-resolution", "Service years resolution", "902"],
+    ])
+      table.push({
+        id,
+        title,
+        number,
+        year: 2026,
+        date_approved: "2026-11-16",
+        author: "",
+        co_author: null,
+        author_id: "term-current-a",
+        co_author_id: "term-current-b",
+        co_author_2_id: "term-current-c",
+        approval_mode: "authored",
+        committee_id: "term-committee",
+        session_id: "term-session",
+        term_id: legislative_terms[0].id,
+        office_id: officeIds.sb,
+        content_scope: "legislative",
+        summary: "Measure supplied for separate member service-year checks.",
+        status: "Approved",
+        pdf_url: null,
+        archive_path: null,
+        published: true,
+        is_sample: false,
+        sort_order: 1,
+        created_at: now,
+        updated_at: now,
+      });
   }
   for (const committee of committees) {
     committee.master_id = committee_master.find(m => m.name === committee.name)?.id || null;
@@ -1084,6 +1131,15 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
           return response({ code: "42501", message: "Superadmin access required" }, 403);
       }
       // Opt-in latency for loading UI tests; ordinary fixture suites stay fast.
+      if (
+        process.env.PORTAL_TEST_TERM_DELAY_MS &&
+        method === "GET" &&
+        table === "legislative_terms"
+      ) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, Number(process.env.PORTAL_TEST_TERM_DELAY_MS)),
+        );
+      }
       if (
         process.env.PORTAL_TEST_CONTENT_DELAY_MS &&
         method === "GET" &&

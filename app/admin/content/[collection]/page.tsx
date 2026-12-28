@@ -2,6 +2,10 @@ import { getTerms } from "@/lib/legislative/terms-server";
 import { CommitteeWorkspace } from "@/components/admin/CommitteeWorkspace";
 import { selectedTerm, philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
+import {
+  TermNavigation,
+  TermResults,
+} from "@/components/legislative/TermNavigation";
 import { LegislativeDocuments } from "@/components/admin/LegislativeDocuments";
 import { isDocumentCollection } from "@/lib/legislative/config";
 import { ContentBreadcrumb } from "@/components/admin/ContentBreadcrumb";
@@ -121,7 +125,7 @@ export default async function ContentPage({
   const { data, error, pagination } = await loadAdminPage(query, raw);
   const canCreate = available(context, collection, office, "write");
   return (
-    <>
+    <TermNavigation>
       <ContentBreadcrumb
         context={context}
         office={office}
@@ -135,86 +139,93 @@ export default async function ContentPage({
           today={philippineDate()}
         />
       )}
-      {saved && <p role="status">Record saved successfully.</p>}
-      {dateOrdered && /^[1-9]\d?$/.test(filters.created || "") && (
-        <p role="status">
-          {filters.created} {filters.created === "1" ? "session" : "sessions"}{" "}
-          added successfully.
-        </p>
-      )}
-      <div className="admin-toolbar">
-        <Link href="/admin/content">All collections</Link>
-        {canCreate && (
-          <Link
-            className="button button-blue"
-            href={`/admin/content/${collection}/new${office ? `?office=${office}` : ""}`}
-          >
-            Add record
-          </Link>
+      <TermResults variant="table">
+        {saved && <p role="status">Record saved successfully.</p>}
+        {dateOrdered && /^[1-9]\d?$/.test(filters.created || "") && (
+          <p role="status">
+            {filters.created} {filters.created === "1" ? "session" : "sessions"}{" "}
+            added successfully.
+          </p>
         )}
-        {canCreate && dateOrdered && (
-          <Link
-            className="button button-blue"
-            href={`/admin/content/sessions/bulk?${new URLSearchParams({ ...(office ? { office } : {}), ...(terms.some((t) => t.id === selected) ? { term: selected } : {}) })}`}
-          >
-            Bulk add sessions
-          </Link>
-        )}
-      </div>
-      {error ? (
-        <p role="alert">Unable to load records.</p>
-      ) : (
-        <>
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Record</th>
-                  <th>Office</th>
-                  <th>Status</th>
-                  <th>{dateOrdered ? "Session Date" : "Sort Order"}</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.map((row) => (
-                  <tr key={row[key]}>
-                    <td>
-                      {collection === "contacts"
-                        ? `${row.label || row.type}: ${row.value}`
-                        : row.title || row.name || row.number || row[key]}
-                    </td>
-                    <td>
-                      {row.content_scope === "legislative"
-                        ? "Legislative Access"
-                        : context.offices.find((o) => o.id === row.office_id)
-                            ?.short_name || "Unassigned"}
-                    </td>
-                    <td>{row.published ? "Published" : "Draft"}</td>
-                    <td>{dateOrdered ? row.date : row.sort_order}</td>
-                    <td className="admin-actions-cell">
-                      <AdminActionLink
-                        href={`/admin/content/${collection}/edit/${encodeURIComponent(row[key])}${row.office_id ? `?office=${encodeURIComponent(row.office_id)}` : ""}`}
-                        action={
-                          contentAllowed(context, collection, row, "write")
-                            ? "edit"
-                            : "view"
-                        }
-                      />
-                    </td>
+        <div className="admin-toolbar">
+          <Link href="/admin/content">All collections</Link>
+          {canCreate && (
+            <Link
+              className="button button-blue"
+              href={`/admin/content/${collection}/new${office ? `?office=${office}` : ""}`}
+            >
+              Add record
+            </Link>
+          )}
+          {canCreate && dateOrdered && (
+            <Link
+              className="button button-blue"
+              href={`/admin/content/sessions/bulk?${new URLSearchParams({ ...(office ? { office } : {}), ...(terms.some((t) => t.id === selected) ? { term: selected } : {}) })}`}
+            >
+              Bulk add sessions
+            </Link>
+          )}
+        </div>
+        {error ? (
+          <p role="alert">Unable to load records.</p>
+        ) : (
+          <>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Record</th>
+                    <th>Office</th>
+                    <th>Status</th>
+                    <th>{dateOrdered ? "Session Date" : "Sort Order"}</th>
+                    <th>Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!data?.length && <p>No records found in your authorized offices.</p>}
-          <AdminPagination
-            pagination={pagination}
-            params={{ ...filters, ...(termEnabled ? { term: selected } : {}) }}
-            label="Content pagination"
-          />
-        </>
-      )}
-    </>
+                </thead>
+                <tbody>
+                  {data?.map((row) => (
+                    <tr key={row[key]}>
+                      <td>
+                        {collection === "contacts"
+                          ? `${row.label || row.type}: ${row.value}`
+                          : row.title || row.name || row.number || row[key]}
+                      </td>
+                      <td>
+                        {row.content_scope === "legislative"
+                          ? "Legislative Access"
+                          : context.offices.find((o) => o.id === row.office_id)
+                              ?.short_name || "Unassigned"}
+                      </td>
+                      <td>{row.published ? "Published" : "Draft"}</td>
+                      <td>{dateOrdered ? row.date : row.sort_order}</td>
+                      <td className="admin-actions-cell">
+                        <AdminActionLink
+                          href={`/admin/content/${collection}/edit/${encodeURIComponent(row[key])}${row.office_id ? `?office=${encodeURIComponent(row.office_id)}` : ""}`}
+                          action={
+                            contentAllowed(context, collection, row, "write")
+                              ? "edit"
+                              : "view"
+                          }
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!data?.length && (
+              <p>No records found in your authorized offices.</p>
+            )}
+            <AdminPagination
+              pagination={pagination}
+              params={{
+                ...filters,
+                ...(termEnabled ? { term: selected } : {}),
+              }}
+              label="Content pagination"
+            />
+          </>
+        )}
+      </TermResults>
+    </TermNavigation>
   );
 }

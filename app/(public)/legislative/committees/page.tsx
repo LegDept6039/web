@@ -1,6 +1,7 @@
 import { publicTerm } from "@/lib/legislative/terms-server";
 import { inTerm, philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
+import { TermNavigation } from "@/components/legislative/TermNavigation";
 import type { Metadata } from "next";
 import { getCommittees, getOfficials } from "@/lib/api";
 import { CommitteeDirectory } from "@/components/officials/CommitteeDirectory";
@@ -46,12 +47,14 @@ export default async function Page({
         description="Focused review, informed discussion, and community consultation."
       />
       <section className="container section">
-        <TermSelector
-          terms={terms}
-          selected={selected}
-          today={philippineDate()}
-        />
-        <CommitteeDirectory committees={directory} />
+        <TermNavigation>
+          <TermSelector
+            terms={terms}
+            selected={selected}
+            today={philippineDate()}
+          />
+          <CommitteeDirectory committees={directory} />
+        </TermNavigation>
       </section>
     </>
   );

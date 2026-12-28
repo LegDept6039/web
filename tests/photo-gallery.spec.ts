@@ -228,7 +228,11 @@ for (const collection of ["news", "programs"] as const) {
             status: "Ongoing",
           };
     for (const [field, value] of Object.entries(values))
-      await page.locator(`form [name="${field}"]`).fill(value);
+      await (
+        field === "date"
+          ? page.getByLabel("Date", { exact: true })
+          : page.locator(`form [name="${field}"]`)
+      ).fill(value);
     await page
       .getByRole("textbox", {
         name: collection === "news" ? "Content" : "Body",

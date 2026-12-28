@@ -1,6 +1,7 @@
 import { publicTerm } from "@/lib/legislative/terms-server";
 import { inTerm, philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
+import { TermNavigation } from "@/components/legislative/TermNavigation";
 import type { Metadata } from "next";
 import { getOrdinances } from "@/lib/api";
 import { PageHero } from "@/components/shared/ui";
@@ -24,15 +25,19 @@ export default async function Page({
         description="Explore local measures and the decisions that shape our municipality."
       />
       <section className="container section">
-        <TermSelector
-          terms={terms}
-          selected={selected}
-          today={philippineDate()}
-        />
-        <DocumentDirectory
-          kind="ordinances"
-          documents={(await getOrdinances()).filter((d) => inTerm(d, selected))}
-        />
+        <TermNavigation>
+          <TermSelector
+            terms={terms}
+            selected={selected}
+            today={philippineDate()}
+          />
+          <DocumentDirectory
+            kind="ordinances"
+            documents={(await getOrdinances()).filter((d) =>
+              inTerm(d, selected),
+            )}
+          />
+        </TermNavigation>
       </section>
     </>
   );

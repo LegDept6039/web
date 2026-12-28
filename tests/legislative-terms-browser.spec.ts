@@ -74,6 +74,12 @@ test("legacy official opens from the historical list and keeps its ID after term
   await page
     .getByLabel("Name", { exact: true })
     .fill("Renamed Historical Member");
+  const description = page.getByRole("textbox", {
+    name: "Description (optional)",
+    exact: true,
+  });
+  await expect(description).not.toHaveAttribute("required");
+  await description.fill("");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(
     "Record saved successfully",
@@ -84,6 +90,7 @@ test("legacy official opens from the historical list and keeps its ID after term
     "Renamed Historical Member",
   );
   await expect(page.locator('select[name="term_id"]')).toHaveValue(current);
+  await expect(description).toHaveValue("");
   // Remove this isolated fixture record so roster/count tests remain independent.
   await page.getByText("Delete this record", { exact: true }).click();
   await page
@@ -99,6 +106,14 @@ test("public terms show the current roster, historical roster and committee memb
   page,
 }, info) => {
   await page.goto("/legislative/members");
+  await expect(page.locator(".term-selector time")).toHaveText([
+    "July 1, 2025",
+    "June 30, 2028",
+  ]);
+  await expect(page.locator(".term-selector time").first()).toHaveAttribute(
+    "datetime",
+    "2025-07-01",
+  );
   await expect(
     page
       .getByLabel("Legislative Term", { exact: true })
@@ -123,6 +138,10 @@ test("public terms show the current roster, historical roster and committee memb
       .getByLabel("Legislative Term", { exact: true })
       .locator("option:checked"),
   ).toHaveText("Previous Council 2022-2025");
+  await expect(page.locator(".term-selector time")).toHaveText([
+    "July 1, 2022",
+    "June 30, 2025",
+  ]);
   const roster = page.getByRole("table", {
     name: "Council directory",
     exact: true,
@@ -241,7 +260,7 @@ test("staff forms filter relationships by term and dashboard counts follow selec
     page
       .locator('fieldset input:not([type="hidden"]):not([type="file"])')
       .first(),
-  ).toHaveAttribute("name", "date_approved");
+  ).toHaveAttribute("data-date-field", "date_approved");
   await page.getByLabel("Date", { exact: true }).fill("2024-11-16");
   await expect(
     page.getByRole("status", {
@@ -268,7 +287,7 @@ test("staff forms filter relationships by term and dashboard counts follow selec
     page
       .locator('fieldset input:not([type="hidden"]):not([type="file"])')
       .first(),
-  ).toHaveAttribute("name", "date");
+  ).toHaveAttribute("data-date-field", "date");
   await page.getByLabel("Date", { exact: true }).fill("2024-11-16");
   await expect(
     page.getByRole("status", {
@@ -276,9 +295,12 @@ test("staff forms filter relationships by term and dashboard counts follow selec
       exact: true,
     }),
   ).toHaveText("Previous Council 2022-2025");
-  await expect(page.locator('input[name="session_id"]')).toHaveValue(
-    "term-old-session",
-  );
+  await expect(
+    page.getByRole("combobox", { name: "Session", exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByRole("option", { name: "Previous Session", exact: true }),
+  ).toHaveValue("term-old-session");
   await page.screenshot({
     path: info.outputPath("admin-term-form.png"),
     fullPage: true,
@@ -350,7 +372,7 @@ test("dated records save the actual-date term and recalculate when edited", asyn
     page
       .locator('fieldset input:not([type="hidden"]):not([type="file"])')
       .first(),
-  ).toHaveAttribute("name", "date");
+  ).toHaveAttribute("data-date-field", "date");
   await expect(page.locator('input[name="published"]')).toHaveCount(0);
   await expect(
     page.getByRole("spinbutton", { name: "Sort order", exact: true }),

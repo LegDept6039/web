@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { DateInput } from "./DateInput";
+import { formatDateInput } from "@/lib/admin/date-input";
 import { addBulkSessions } from "@/app/admin/content/session-bulk-actions";
 import { termDisplayName, type LegislativeTerm } from "@/lib/legislative/terms";
 import {
@@ -122,11 +124,12 @@ export function BulkSessionForm({
         </label>
         <p className="staff-note">
           {selected
-            ? `Session dates must fall between ${selected.start_date} and ${selected.end_date}, inclusive.`
+            ? `Session dates must fall between ${formatDateInput(selected.start_date)} and ${formatDateInput(selected.end_date)}, inclusive.`
             : "Choose the term these sessions belong to."}
         </p>
         <p className="staff-note">
-          All sessions are published when saved and listed by date, newest first.
+          All sessions are published when saved and listed by date, newest
+          first.
         </p>
       </fieldset>
       <div className="bulk-session-count" role="status">
@@ -138,15 +141,13 @@ export function BulkSessionForm({
           <div className="bulk-session-fields">
             <label>
               Date
-              <input
-                type="date"
+              <DateInput
+                aria-label="Date"
                 required
                 value={row.date}
                 min={selected?.start_date}
                 max={selected?.end_date}
-                onChange={(event) =>
-                  update(row.key, "date", event.target.value)
-                }
+                onChange={(date) => update(row.key, "date", date)}
               />
             </label>
             <label>

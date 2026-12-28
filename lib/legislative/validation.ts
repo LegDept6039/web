@@ -44,6 +44,8 @@ export function parseLegislative(
     );
   if (form.getAll("approval_mode").length > 1)
     throw new Error("Choose one approval method.");
+  if (form.getAll("session_id").length > 1)
+    throw new Error("Choose one session or leave the document unlinked.");
   if (form.getAll("archive_filename").length > 1)
     throw new Error("Enter one archive PDF filename.");
   const row: Record<string, unknown> = {
@@ -154,7 +156,9 @@ export function parseLegislative(
         co_author_id: coAuthorId,
         co_author_2_id: coAuthor2Id,
         committee_id: text("committee_id"),
-        session_id: text("session_id", false) || null,
+        session_id: form.has("session_id")
+          ? text("session_id", false) || null
+          : existing?.session_id || null,
         summary: text("summary"),
       });
       if (
@@ -221,7 +225,11 @@ export function parseLegislative(
         date: date("date"),
         description: text("description"),
         session_id:
-          type === "executive-order" ? null : text("session_id", false) || null,
+          type === "executive-order"
+            ? null
+            : form.has("session_id")
+              ? text("session_id", false) || null
+              : existing?.session_id || null,
       });
       const archiveKind = archiveCollectionForRecord(collection, type);
       if (

@@ -2,9 +2,11 @@
 import { termDisplayName, termForDate } from "@/lib/legislative/terms";
 
 import { useId, useState } from "react";
+import { DateInput } from "./DateInput";
 import { COMMITTEE_DESCRIPTION_MAX_LENGTH } from "@/lib/legislative/config";
 import { documentApprovalMode } from "@/lib/legislative/approval";
 import { documentNumberForEditor } from "@/lib/legislative/document-number";
+import { isDocumentSessionOptional } from "@/lib/legislative/document-session-policy";
 import {
   archiveDocumentPath,
   archiveFilename as savedArchiveFilename,
@@ -19,11 +21,13 @@ export function LegislativeFields({
   row,
   options,
   archiveUploadsEnabled = false,
+  onDateChange,
 }: {
   collection: Collection;
   row: Record<string, unknown>;
   options: LegislativeOptions;
   archiveUploadsEnabled?: boolean;
+  onDateChange?: (isoDate: string) => void;
 }) {
   const [documentType, setDocumentType] = useState(
     String(row.document_type || ""),
@@ -56,6 +60,8 @@ export function LegislativeFields({
     String(row.co_author_2_id || ""),
   );
   const archiveHelpId = useId();
+  const sessionHelpId = useId();
+  const sessionStatusId = useId();
   const [archiveFilename, setArchiveFilename] = useState(() =>
     savedArchiveFilename(row.archive_path),
   );
@@ -84,6 +90,7 @@ export function LegislativeFields({
       ? manualTerm
       : termForDate(terms, recordDate)?.id;
   const assignedTerm = terms.find((term) => term.id === termId);
+  const sessionOptional = isDocumentSessionOptional(collection, documentType);
   const matchingSessions = options.sessions.filter(
     (session) =>
       Boolean(termId) &&
@@ -91,11 +98,10 @@ export function LegislativeFields({
       session.date === recordDate,
   );
   const matchedSessionId =
-    matchingSessions.length === 1
-      ? matchingSessions[0].id
-      : matchingSessions.some((session) => session.id === sessionId)
-        ? sessionId
-        : "";
+    sessionOptional &&
+    matchingSessions.some((session) => session.id === sessionId)
+      ? sessionId
+      : "";
   const authors = options.officials.filter(
     (official) => official.legislativeRole === "SANGGUNIANG_BAYAN",
   );
@@ -156,45 +162,56 @@ export function LegislativeFields({
       )}
     </label>
   );
-  const sessionControl =
-    matchingSessions.length > 1 ? (
+  const sessionNotice = (
+    <p
+      id={sessionStatusId}
+      className="staff-derived-value"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {!recordDate
+        ? "Enter the document date to check for saved sessions."
+        : !termId
+          ? "Choose a date covered by a Legislative Term to check for saved sessions."
+          : matchingSessions.length === 1
+            ? sessionOptional
+              ? `${matchingSessions[0].name} is already saved for this date. You may link it or leave the document unlinked.`
+              : `${matchingSessions[0].name} is already saved for this date.`
+            : matchingSessions.length > 1
+              ? sessionOptional
+                ? `${matchingSessions.length} sessions are already saved for this date. You may choose one or leave the document unlinked.`
+                : `${matchingSessions.length} sessions are already saved for this date.`
+              : "No session is saved for this date. You can save this document without a session link."}
+    </p>
+  );
+  const sessionControl = (
+    <>
       <label>
-        Session
+        Session (optional)
         <select
           name="session_id"
           aria-label="Session"
-          required
+          aria-describedby={`${sessionHelpId} ${sessionStatusId}`}
           value={matchedSessionId}
           onChange={(event) => setSessionId(event.target.value)}
         >
-          <option value="">Select the session held on this date</option>
+          <option value="">No session link</option>
           {matchingSessions.map((session) => (
             <option key={session.id} value={session.id}>
               {session.name}
             </option>
           ))}
         </select>
-        <span className="staff-note">
-          Multiple sessions were held on this date. Choose the correct session.
+        <span id={sessionHelpId} className="staff-note">
+          A session link is optional for every document date. Only a session in
+          the same office and term on this date can be linked. The document date
+          and Legislative Term are still required.
         </span>
       </label>
-    ) : (
-      <label>
-        Session
-        <input type="hidden" name="session_id" value={matchedSessionId} />
-        <output className="staff-derived-value" aria-label="Session">
-          {matchingSessions[0]?.name ||
-            (recordDate
-              ? "No matching session"
-              : "Enter the document date first")}
-        </output>
-        <span className="staff-note">
-          {matchingSessions.length
-            ? "Automatically matched to the document date."
-            : "Create a session for this date in the same Legislative office and term before saving."}
-        </span>
-      </label>
-    );
+      {sessionNotice}
+    </>
+  );
   const termControl =
     collection === "committees" ? (
       <label>
@@ -228,7 +245,7 @@ export function LegislativeFields({
           Determined by the record date.{" "}
           {termId
             ? ""
-            : "Choose a covered date or assigned session. Ask Superadmin to create missing terms."}
+            : "Choose a date covered by a Legislative Term. Ask Superadmin to create missing terms."}
         </span>
       </label>
     );
@@ -240,29 +257,45 @@ export function LegislativeFields({
   ) => (
     <label key={name}>
       {label}
-      <input
-        aria-label={label}
-        name={name}
-        type={type}
-        required={required}
-        defaultValue={
-          name === "number" &&
-          (collection === "resolutions" || collection === "ordinances")
-            ? documentNumberForEditor(row.number, row.year)
-            : String(row[name] || "")
-        }
-        onChange={
-          type === "date"
-            ? (e) => {
-                if (termForDate(terms, e.target.value)?.id !== termId)
-                  clearAuthors();
-                setRecordDate(e.target.value);
-              }
-            : name === "year"
-              ? (e) => setArchiveYear(e.target.value)
-              : undefined
-        }
-      />
+      {type === "date" ? (
+        <DateInput
+          aria-label={label}
+          name={name}
+          required={required}
+          defaultValue={String(row[name] || "")}
+          onChange={(date) => {
+            const nextTermId = termForDate(terms, date)?.id;
+            if (nextTermId !== termId) clearAuthors();
+            if (
+              !options.sessions.some(
+                (session) =>
+                  session.id === sessionId &&
+                  session.date === date &&
+                  session.termId === nextTermId,
+              )
+            )
+              setSessionId("");
+            setRecordDate(date);
+            onDateChange?.(date);
+          }}
+        />
+      ) : (
+        <input
+          aria-label={label}
+          name={name}
+          type={type}
+          required={required}
+          defaultValue={
+            name === "number" &&
+            (collection === "resolutions" || collection === "ordinances")
+              ? documentNumberForEditor(row.number, row.year)
+              : String(row[name] || "")
+          }
+          onChange={
+            name === "year" ? (e) => setArchiveYear(e.target.value) : undefined
+          }
+        />
+      )}
     </label>
   );
   const select = (
@@ -521,7 +554,10 @@ export function LegislativeFields({
             aria-label="Document type"
             value={documentType}
             required
-            onChange={(e) => setDocumentType(e.target.value)}
+            onChange={(e) => {
+              setDocumentType(e.target.value);
+              if (e.target.value === "executive-order") setSessionId("");
+            }}
           >
             <option value="">
               Select a type for this existing document...
@@ -533,7 +569,7 @@ export function LegislativeFields({
         </label>
       )}
       {input("date", "Date", "date")}
-      {documentType !== "executive-order" && sessionControl}
+      {sessionOptional ? sessionControl : sessionNotice}
       {termControl}
       {input("title", "Title")}
       {body("description")}

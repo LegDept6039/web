@@ -1,6 +1,10 @@
 import { publicTerm } from "@/lib/legislative/terms-server";
 import { inTerm, philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
+import {
+  TermNavigation,
+  TermResults,
+} from "@/components/legislative/TermNavigation";
 import type { Metadata } from "next";
 import { getSessions } from "@/lib/api";
 import { PageHero } from "@/components/shared/ui";
@@ -37,60 +41,64 @@ export default async function Page({
         description="Follow the proceedings, discussions, and work of your municipal council."
       />
       <section className="container section">
-        <TermSelector
-          terms={terms}
-          selected={selected}
-          today={philippineDate()}
-        />
-        {total ? (
-          <div className="session-grid">
-            {sessions.slice(from, to + 1).map((s) => (
-              <SessionCard key={s.id} session={s} />
-            ))}
-          </div>
-        ) : (
-          <div className="empty-state">
-            <h2>No sessions found</h2>
-            <p>There are no published sessions in the selected term.</p>
-          </div>
-        )}
-        <nav className={styles.pagination} aria-label="Sessions pagination">
-          <p>
-            Showing {start}–{end} of {total} sessions{" · "}Page {page} of{" "}
-            {pageCount}
-          </p>
-          {pageCount > 1 && (
-            <div className={styles.links}>
-              {page > 1 && (
-                <Link href={href(page - 1)} rel="prev">
-                  Previous page
-                </Link>
-              )}
-              {pages.map((value, index) => (
-                <span key={value} className={styles.pageItem}>
-                  {index > 0 && value - pages[index - 1] > 1 && (
-                    <span aria-hidden="true">…</span>
-                  )}
-                  {value === page ? (
-                    <span aria-current="page" className={styles.current}>
-                      <span className="sr-only">Page </span>
-                      {value}
-                    </span>
-                  ) : (
-                    <Link href={href(value)} aria-label={`Page ${value}`}>
-                      {value}
+        <TermNavigation>
+          <TermSelector
+            terms={terms}
+            selected={selected}
+            today={philippineDate()}
+          />
+          <TermResults variant="cards">
+            {total ? (
+              <div className="session-grid">
+                {sessions.slice(from, to + 1).map((s) => (
+                  <SessionCard key={s.id} session={s} />
+                ))}
+              </div>
+            ) : (
+              <div className="empty-state">
+                <h2>No sessions found</h2>
+                <p>There are no published sessions in the selected term.</p>
+              </div>
+            )}
+            <nav className={styles.pagination} aria-label="Sessions pagination">
+              <p>
+                Showing {start}–{end} of {total} sessions{" · "}Page {page} of{" "}
+                {pageCount}
+              </p>
+              {pageCount > 1 && (
+                <div className={styles.links}>
+                  {page > 1 && (
+                    <Link href={href(page - 1)} rel="prev">
+                      Previous page
                     </Link>
                   )}
-                </span>
-              ))}
-              {page < pageCount && (
-                <Link href={href(page + 1)} rel="next">
-                  Next page
-                </Link>
+                  {pages.map((value, index) => (
+                    <span key={value} className={styles.pageItem}>
+                      {index > 0 && value - pages[index - 1] > 1 && (
+                        <span aria-hidden="true">…</span>
+                      )}
+                      {value === page ? (
+                        <span aria-current="page" className={styles.current}>
+                          <span className="sr-only">Page </span>
+                          {value}
+                        </span>
+                      ) : (
+                        <Link href={href(value)} aria-label={`Page ${value}`}>
+                          {value}
+                        </Link>
+                      )}
+                    </span>
+                  ))}
+                  {page < pageCount && (
+                    <Link href={href(page + 1)} rel="next">
+                      Next page
+                    </Link>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        </nav>
+            </nav>
+          </TermResults>
+        </TermNavigation>
       </section>
     </>
   );

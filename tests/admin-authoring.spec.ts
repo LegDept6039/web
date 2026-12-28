@@ -78,7 +78,11 @@ test("formatted news validates publication, restores formatting and renders safe
     date: "2026-10-10",
     excerpt: "A compact formatted article.",
   }))
-    await page.locator(`form [name="${key}"]`).fill(value);
+    await (
+      key === "date"
+        ? page.getByLabel("Date", { exact: true })
+        : page.locator(`form [name="${key}"]`)
+    ).fill(value);
   const editor = page.getByRole("textbox", { name: "Content", exact: true });
   await editor.fill("Formatted municipal update");
   if (info.project.name === "mobile") {
@@ -188,7 +192,11 @@ test("public article displays script-like body text literally", async ({
     date: "2026-10-10",
     excerpt: "Escaped text test.",
   }))
-    await page.locator(`form [name="${key}"]`).fill(value);
+    await (
+      key === "date"
+        ? page.getByLabel("Date", { exact: true })
+        : page.locator(`form [name="${key}"]`)
+    ).fill(value);
   const body = "<script>window.unsafeArticle=true</script>";
   await page.getByRole("textbox", { name: "Content", exact: true }).fill(body);
   await page.locator('input[name="published"]').check();

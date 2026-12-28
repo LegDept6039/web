@@ -10,6 +10,7 @@ import {
 import {
   authorizeDocumentTransfer,
   prepareDocumentImport,
+  readDocumentSessionNotices,
   DocumentTransferError,
   type DocumentImportResult,
 } from "@/lib/legislative/document-transfer";
@@ -88,9 +89,16 @@ export async function importLegislativeDocuments(
       );
     }
     revalidatePath("/", "layout");
+    const notices = await readDocumentSessionNotices(
+      context,
+      officeId,
+      type,
+      rows,
+    );
     return {
       ok: true,
       count: rows.length,
+      ...(notices.length ? { notices } : {}),
       message: `Imported ${rows.length} document${rows.length === 1 ? "" : "s"}. Add PDF attachments by editing the imported records.`,
     };
   } catch (error) {

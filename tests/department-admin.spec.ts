@@ -120,7 +120,9 @@ test("MHO profile photo, owned news/programs, forged office rejection and public
     await (
       name === "content"
         ? page.getByRole("textbox", { name: "Content", exact: true })
-        : page.locator(`form [name="${name}"]`)
+        : name === "date"
+          ? page.getByLabel("Date", { exact: true })
+          : page.locator(`form [name="${name}"]`)
     ).fill(value);
   await page.locator('input[name="published"]').check();
   await page.locator('input[name="sort_order"]').fill("1");
@@ -142,7 +144,9 @@ test("MHO profile photo, owned news/programs, forged office rejection and public
     await (
       name === "content"
         ? page.getByRole("textbox", { name: "Content", exact: true })
-        : page.locator(`form [name="${name}"]`)
+        : name === "date"
+          ? page.getByLabel("Date", { exact: true })
+          : page.locator(`form [name="${name}"]`)
     ).fill(value);
   await page.locator('input[name="published"]').check();
   await page.locator('input[name="sort_order"]').fill("1");

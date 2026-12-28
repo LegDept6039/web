@@ -15,7 +15,9 @@ async function fill(page: Page, values: Record<string, string>) {
     await (
       name === "content"
         ? page.getByRole("textbox", { name: "Content", exact: true })
-        : page.locator(`form [name="${name}"]`)
+        : name === "date"
+          ? page.getByLabel("Date", { exact: true })
+          : page.locator(`form [name="${name}"]`)
     ).fill(value);
 }
 test("program create, stable edit, slug update, public detail and draft exclusion", async ({
@@ -282,7 +284,10 @@ test("publication status and department-page-and-head shortcut preserve editor a
   const row = page
     .getByRole("row")
     .filter({
-      has: page.getByRole("link", { name: "Edit page, head and images", exact: true }),
+      has: page.getByRole("link", {
+        name: "Edit page, head and images",
+        exact: true,
+      }),
     })
     .filter({ hasText: "MHO" });
   await expect(row).toContainText("Unpublished");

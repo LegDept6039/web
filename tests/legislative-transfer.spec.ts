@@ -10,6 +10,7 @@ const headers = [
   "description",
   "author_id",
   "co_author_id",
+  "co_author_2_id",
   "committee_id",
   "session_id",
   "attachment_url",
@@ -380,7 +381,7 @@ test("document list and Add Document support valid ordinance relationships and r
   const dialog = page.getByRole("dialog", {
     name: "Import Legislative Documents",
   });
-  const importHeaders = headers.filter((header) => header !== "session_id");
+  const importHeaders = headers;
   for (const type of ["ordinance", "resolution"]) {
     await dialog
       .getByRole("combobox", { name: "Document Type", exact: true })
@@ -394,7 +395,7 @@ test("document list and Add Document support valid ordinance relationships and r
       importHeaders.join(","),
     );
     await expect(dialog).toContainText(
-      "The date automatically links the matching session",
+      "Session links are optional for every document date.",
     );
     await expect(dialog).not.toContainText(
       "A number, author, committee and session are required",
@@ -463,6 +464,12 @@ test("document list and Add Document support valid ordinance relationships and r
     .getByRole("button", { name: "Import Records", exact: true })
     .click();
   await expect(dialog.getByRole("status")).toContainText(/1/);
+  await expect(dialog.getByRole("status")).toContainText(
+    "A session already exists on November 16, 2026: Current Session",
+  );
+  await expect(dialog.getByRole("status")).toContainText(
+    "No session link was added.",
+  );
   const imported = parseDocumentCsv(
     await exportedCsv(
       page,
@@ -472,7 +479,7 @@ test("document list and Add Document support valid ordinance relationships and r
   expect(imported).toMatchObject({
     author_id: valid.author_id,
     committee_id: valid.committee_id,
-    session_id: "term-session",
+    session_id: "",
   });
   await page.goto(`/admin/content/ordinances?office=${office}`);
   await expect(

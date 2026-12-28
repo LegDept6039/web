@@ -1,6 +1,10 @@
 import { getTerms } from "@/lib/legislative/terms-server";
 import { selectedTerm, philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
+import {
+  TermNavigation,
+  TermResults,
+} from "@/components/legislative/TermNavigation";
 import { CalendarDays, FileText, FolderOpen, Gavel, Users } from "lucide-react";
 import { getLegislativeDashboard } from "@/lib/legislative/dashboard-server";
 import { LegislativeAuthorshipTable } from "./LegislativeAuthorshipTable";
@@ -60,52 +64,57 @@ export async function LegislativeOverview({
     },
   ] as const;
   return (
-    <div className="legislative-dashboard">
-      <div className="legislative-dashboard-heading">
-        <p className="eyebrow">Legislative Access</p>
-        <h1>Legislative dashboard</h1>
-        <p>
-          Track office records and each official&apos;s legislative authorship.
-        </p>
+    <TermNavigation>
+      <div className="legislative-dashboard">
+        <div className="legislative-dashboard-heading">
+          <p className="eyebrow">Legislative Access</p>
+          <h1>Legislative dashboard</h1>
+          <p>
+            Track office records and each official&apos;s legislative
+            authorship.
+          </p>
+        </div>
+        <TermSelector
+          terms={terms}
+          selected={selected}
+          today={philippineDate()}
+        />
+        <TermResults variant="dashboard">
+          <div className="legislative-summary-grid">
+            {modules.map(({ key, label, note, icon: Icon }) => {
+              const count = dashboard.counts[key];
+              return (
+                <Link
+                  key={key}
+                  className="legislative-summary-card"
+                  href={`/admin/content/${key}?${new URLSearchParams({ office, term: selected })}`}
+                >
+                  <div className="legislative-summary-label">
+                    <h2>{label}</h2>
+                    <Icon size={18} aria-hidden="true" />
+                  </div>
+                  {count === null ? (
+                    <p className="legislative-count-error" role="alert">
+                      Count unavailable
+                    </p>
+                  ) : (
+                    <p className="legislative-count">
+                      {count.toLocaleString("en-PH")}
+                    </p>
+                  )}
+                  <p className="legislative-summary-note">{note}</p>
+                </Link>
+              );
+            })}
+          </div>
+          <LegislativeAuthorshipTable
+            key={`${office}:${selected}`}
+            officials={dashboard.officials}
+            officialsAvailable={dashboard.officialsAvailable}
+            authorshipAvailable={dashboard.authorshipAvailable}
+          />
+        </TermResults>
       </div>
-      <TermSelector
-        terms={terms}
-        selected={selected}
-        today={philippineDate()}
-      />
-      <div className="legislative-summary-grid">
-        {modules.map(({ key, label, note, icon: Icon }) => {
-          const count = dashboard.counts[key];
-          return (
-            <Link
-              key={key}
-              className="legislative-summary-card"
-              href={`/admin/content/${key}?${new URLSearchParams({ office, term: selected })}`}
-            >
-              <div className="legislative-summary-label">
-                <h2>{label}</h2>
-                <Icon size={18} aria-hidden="true" />
-              </div>
-              {count === null ? (
-                <p className="legislative-count-error" role="alert">
-                  Count unavailable
-                </p>
-              ) : (
-                <p className="legislative-count">
-                  {count.toLocaleString("en-PH")}
-                </p>
-              )}
-              <p className="legislative-summary-note">{note}</p>
-            </Link>
-          );
-        })}
-      </div>
-      <LegislativeAuthorshipTable
-        key={`${office}:${selected}`}
-        officials={dashboard.officials}
-        officialsAvailable={dashboard.officialsAvailable}
-        authorshipAvailable={dashboard.authorshipAvailable}
-      />
-    </div>
+    </TermNavigation>
   );
 }

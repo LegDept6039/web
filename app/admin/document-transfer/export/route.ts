@@ -34,11 +34,9 @@ export async function GET(request: Request) {
       throw new DocumentTransferError("Choose a template or reference list.");
     const templateHeaders = DOCUMENT_CSV_HEADERS.filter(
       (header) =>
-        (header !== "session_id" ||
-          (type !== "ordinance" && type !== "resolution")) &&
-        (header !== "approval_mode" ||
-          type === "ordinance" ||
-          type === "resolution"),
+        header !== "approval_mode" ||
+        type === "ordinance" ||
+        type === "resolution",
     );
     const body = references
       ? serializeCsvTable(

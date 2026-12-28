@@ -170,6 +170,7 @@ test("Secretary creates and uploads one official, VMO edits it, public card has 
   page,
 }, info) => {
   const name = `Test SB Member ${info.project.name}`;
+  const description = "Updated Description\nAdditional public profile details.";
   await page.route("https://fixture.supabase.test/storage/**", (route) =>
     route.fulfill({ contentType: "image/png", body: png }),
   );
@@ -186,9 +187,12 @@ test("Secretary creates and uploads one official, VMO edits it, public card has 
     .getByRole("combobox", { name: "Official role", exact: true })
     .selectOption("SANGGUNIANG_BAYAN");
   await page.getByLabel("Name", { exact: true }).fill(name);
-  await page
-    .getByRole("textbox", { name: "Description", exact: true })
-    .fill("Test Description");
+  const descriptionField = page.getByRole("textbox", {
+    name: "Description (optional)",
+    exact: true,
+  });
+  await expect(descriptionField).toHaveJSProperty("required", false);
+  await expect(descriptionField).toBeEmpty();
   await page.locator('input[type="file"]').setInputFiles({
     name: "wrong.txt",
     mimeType: "text/plain",
@@ -216,25 +220,29 @@ test("Secretary creates and uploads one official, VMO edits it, public card has 
   await expect(row).toHaveCount(1);
   await row.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page.getByText(/Record ID: [0-9a-f-]{36}/)).toBeVisible();
+  await expect(descriptionField).toHaveJSProperty("required", false);
+  await expect(descriptionField).toBeEmpty();
   await page.locator('input[type="file"]').setInputFiles({
     name: "replacement.png",
     mimeType: "image/png",
     buffer: png,
   });
-  await page
-    .getByRole("textbox", { name: "Description", exact: true })
-    .fill("Updated Description");
+  await descriptionField.fill(description);
   await page.getByRole("button", { name: "Save record", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/content\/officials(?:\?|$)/);
+  await page
+    .getByRole("row")
+    .filter({ hasText: name })
+    .getByRole("link", { name: "Edit", exact: true })
+    .click();
+  await expect(descriptionField).toHaveValue(description);
   await page.route("**/_next/image**", (route) =>
     route.fulfill({ contentType: "image/png", body: png }),
   );
   await page.goto("/legislative/members");
   const card = page.locator(".official-card").filter({ hasText: name });
   await expect(card).toHaveCount(1);
-  await expect(card.locator(".official-description")).toHaveText(
-    "Updated Description",
-  );
+  await expect(card.locator(".official-description")).toHaveText(description);
   await expect(card).toContainText("Sangguniang Bayan");
   await expect(card.locator("a,button")).toHaveCount(0);
   await expect(card.locator("img")).toBeVisible();
@@ -266,7 +274,7 @@ test("official photos reject oversized files and forged image contents", async (
     .selectOption("SANGGUNIANG_BAYAN");
   await page.getByLabel("Name", { exact: true }).fill("Invalid Image Test");
   await page
-    .getByRole("textbox", { name: "Description", exact: true })
+    .getByRole("textbox", { name: "Description (optional)", exact: true })
     .fill("Should not save");
   await page.locator('input[type="file"]').setInputFiles({
     name: "forged.png",
@@ -294,7 +302,7 @@ test("homepage shows four sorted Legislative officials and updates after editing
       .selectOption("SANGGUNIANG_BAYAN");
     await page.getByLabel("Name", { exact: true }).fill(`${prefix} ${i}`);
     await page
-      .getByRole("textbox", { name: "Description", exact: true })
+      .getByRole("textbox", { name: "Description (optional)", exact: true })
       .fill("Public official test");
     await page.locator('input[name="published"]').check();
     await page.locator('input[name="sort_order"]').fill(String(i + 1));

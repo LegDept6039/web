@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { EmptyState } from "@/components/shared/ui";
+import { TermResults } from "@/components/legislative/TermNavigation";
 
 export interface CommitteeDirectoryItem {
   id: string;
@@ -54,75 +55,77 @@ export function CommitteeDirectory({
           </div>
         </div>
       </div>
-      <p className="committee-result-count" role="status">
-        {filtered.length} of {committees.length} committees
-      </p>
-      {filtered.length ? (
-        <div className="committee-list">
-          {filtered.map((committee) => (
-            <details className="committee-entry" key={committee.id}>
-              <summary>
-                <h3>{committee.name}</h3>
-                <span className="committee-chair">
-                  <span>Chairperson</span>
-                  {committee.chair || "Not yet listed"}
-                </span>
-                <span className="committee-toggle">
-                  View members <ChevronDown size={18} aria-hidden="true" />
-                </span>
-              </summary>
-              <div className="committee-details">
-                {committee.responsibility && (
-                  <div className="committee-responsibility">
-                    <h4>Responsibilities</h4>
-                    <p>{committee.responsibility}</p>
+      <TermResults>
+        <p className="committee-result-count" role="status">
+          {filtered.length} of {committees.length} committees
+        </p>
+        {filtered.length ? (
+          <div className="committee-list">
+            {filtered.map((committee) => (
+              <details className="committee-entry" key={committee.id}>
+                <summary>
+                  <h3>{committee.name}</h3>
+                  <span className="committee-chair">
+                    <span>Chairperson</span>
+                    {committee.chair || "Not yet listed"}
+                  </span>
+                  <span className="committee-toggle">
+                    View members <ChevronDown size={18} aria-hidden="true" />
+                  </span>
+                </summary>
+                <div className="committee-details">
+                  {committee.responsibility && (
+                    <div className="committee-responsibility">
+                      <h4>Responsibilities</h4>
+                      <p>{committee.responsibility}</p>
+                    </div>
+                  )}
+                  <div className="committee-membership">
+                    <h4>Committee membership</h4>
+                    <dl>
+                      <div>
+                        <dt>Chairperson</dt>
+                        <dd>{committee.chair || "Not yet listed"}</dd>
+                      </div>
+                      <div>
+                        <dt>Vice-chairperson</dt>
+                        <dd>{committee.viceChair || "Not yet listed"}</dd>
+                      </div>
+                      <div>
+                        <dt>Members</dt>
+                        <dd>
+                          {committee.members.length ? (
+                            <ul>
+                              {committee.members.map((name, index) => (
+                                <li key={index}>{name}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            "Members have not yet been listed."
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                )}
-                <div className="committee-membership">
-                  <h4>Committee membership</h4>
-                  <dl>
-                    <div>
-                      <dt>Chairperson</dt>
-                      <dd>{committee.chair || "Not yet listed"}</dd>
-                    </div>
-                    <div>
-                      <dt>Vice-chairperson</dt>
-                      <dd>{committee.viceChair || "Not yet listed"}</dd>
-                    </div>
-                    <div>
-                      <dt>Members</dt>
-                      <dd>
-                        {committee.members.length ? (
-                          <ul>
-                            {committee.members.map((name, index) => (
-                              <li key={index}>{name}</li>
-                            ))}
-                          </ul>
-                        ) : (
-                          "Members have not yet been listed."
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
                 </div>
-              </div>
-            </details>
-          ))}
-        </div>
-      ) : committees.length ? (
-        <>
-          <EmptyState />
-          <button
-            className="committee-clear"
-            type="button"
-            onClick={() => setQuery("")}
-          >
-            Clear search
-          </button>
-        </>
-      ) : (
-        <p className="empty-state">No committees have been published yet.</p>
-      )}
+              </details>
+            ))}
+          </div>
+        ) : committees.length ? (
+          <>
+            <EmptyState />
+            <button
+              className="committee-clear"
+              type="button"
+              onClick={() => setQuery("")}
+            >
+              Clear search
+            </button>
+          </>
+        ) : (
+          <p className="empty-state">No committees have been published yet.</p>
+        )}
+      </TermResults>
     </div>
   );
 }

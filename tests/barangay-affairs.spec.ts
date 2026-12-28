@@ -37,7 +37,11 @@ async function fillNews(page: Page, slug: string, title: string) {
     date: "2026-11-23",
     excerpt: "A community report for residents.",
   }))
-    await page.locator(`form [name="${name}"]`).fill(value);
+    await (
+      name === "date"
+        ? page.getByLabel("Date", { exact: true })
+        : page.locator(`form [name="${name}"]`)
+    ).fill(value);
   await page
     .getByRole("textbox", { name: "Content", exact: true })
     .fill("The community report body.");
@@ -299,9 +303,7 @@ test("Superadmin manages Barangay Affairs access while retaining barangay and SK
   await expect(
     row.getByRole("link", { name: "Edit page, head and images", exact: true }),
   ).toHaveCount(0);
-  await row
-    .getByRole("link", { name: "Edit department", exact: true })
-    .click();
+  await row.getByRole("link", { name: "Edit department", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Barangay Affairs", exact: true }),
   ).toBeVisible();

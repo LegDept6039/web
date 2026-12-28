@@ -12,6 +12,7 @@ import {
 } from "../../lib/legislative/document-csv";
 import { parseLegislative } from "../../lib/legislative/validation";
 import * as terms from "../../lib/legislative/terms";
+import { formatDate } from "../../lib/utils";
 import type { OfficeContext } from "../../lib/offices/server";
 import type * as DocumentTransfer from "../../lib/legislative/document-transfer";
 
@@ -131,12 +132,11 @@ function transferHarness(
         row: RecordRow,
       ) {
         row.term_id = termId;
-        if (row.document_type !== "executive-order")
-          row.session_id = "date-session";
       },
     },
     "./terms-server": { getTerms: async () => termRecords },
     "./terms": terms,
+    "@/lib/utils": { formatDate },
   };
   const exports = {};
   runInNewContext(
@@ -230,11 +230,16 @@ async function importError(promise: Promise<unknown>) {
   }
 }
 
-test("Mass motion imports preserve the mode, resolve the committee/session and carry no officials", async () => {
+test("Mass motion imports preserve explicit committee/session links and carry no officials", async () => {
   for (const type of ["ordinance", "resolution"] as const) {
     const { transfer, context, requests } = transferHarness();
     const rows = await transfer
-      .prepareDocumentImport(context, officeId, type, source())
+      .prepareDocumentImport(
+        context,
+        officeId,
+        type,
+        source({ session_id: "date-session" }),
+      )
       .catch((error) => {
         throw new Error(`${error.message}: ${JSON.stringify(error.errors)}`);
       });

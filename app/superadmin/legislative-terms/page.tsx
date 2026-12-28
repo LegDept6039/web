@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/auth/server";
 import { getTerms } from "@/lib/legislative/terms-server";
 import { termDisplayName, termStatus } from "@/lib/legislative/terms";
 import { TermForm } from "./TermForm";
+import { formatDate } from "@/lib/utils";
 import { pageDetails, paginationHref } from "@/lib/admin/pagination";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminActionLink } from "@/components/admin/AdminActionLink";
@@ -38,8 +39,14 @@ export default async function Page({
             {visibleTerms.map((t) => (
               <tr key={t.id}>
                 <td>{termDisplayName(t)}</td>
-                <td>{t.start_date}</td>
-                <td>{t.end_date}</td>
+                <td>
+                  <time dateTime={t.start_date}>
+                    {formatDate(t.start_date)}
+                  </time>
+                </td>
+                <td>
+                  <time dateTime={t.end_date}>{formatDate(t.end_date)}</time>
+                </td>
                 <td>{termStatus(t)}</td>
                 <td className="admin-actions-cell">
                   <AdminActionLink

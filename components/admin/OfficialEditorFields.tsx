@@ -74,6 +74,20 @@ export function OfficialEditorFields({
               defaultValue={value("name")}
             />
           </label>
+          <div className="official-service-years-field">
+            <label>
+              Years served (optional)
+              <input
+                name="service_years"
+                defaultValue={value("service_years")}
+                maxLength={9}
+                aria-describedby="official-service-years-help"
+              />
+            </label>
+            <p className="staff-note" id="official-service-years-help">
+              e.g. 2012 or 2001–2002. Shown separately from the official’s name.
+            </p>
+          </div>
           <label>
             Official role
             <select
@@ -100,10 +114,9 @@ export function OfficialEditorFields({
             </select>
           </label>
           <label>
-            Description
+            Description (optional)
             <textarea
               name="description"
-              required
               rows={5}
               defaultValue={value("description")}
             />

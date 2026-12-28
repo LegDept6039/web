@@ -132,6 +132,7 @@ export const definitions: { [K in Collection]: Definition<Collections[K]> } = {
         values: Object.keys(legislativeRoles),
       },
       role: text("role"),
+      serviceYears: { ...text("service_years"), optional: true },
       branch: { ...text("branch"), values: ["executive", "legislative"] },
       description: text("description"),
       photoUrl: url("photo_url", true),

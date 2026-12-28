@@ -5,6 +5,7 @@ import { Search, ArrowUpRight, X } from "lucide-react";
 import type { LegislativeDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/ui";
+import { TermResults } from "./TermNavigation";
 import { documentNumberForDisplay } from "@/lib/legislative/document-number";
 import {
   documentAuthorshipSummary,
@@ -63,56 +64,58 @@ export function DocumentDirectory({
           Reset
         </button>
       </div>
-      <div className="results-count" aria-live="polite">
-        {filtered.length} {kind} found{" "}
-        <span>Published legislative records</span>
-      </div>
-      {filtered.length > 0 && (
-        <table className="legislative-table">
-          <caption className="sr-only">Published {kind}</caption>
-          <colgroup>
-            <col className="record-number" />
-            <col />
-            <col className="record-date" />
-            <col className="record-actions" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">No.</th>
-              <th scope="col">
-                {kind === "ordinances" ? "Ordinance" : "Resolution"} title
-              </th>
-              <th scope="col">Approved</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((d) => (
-              <tr key={d.id}>
-                <td data-label="No.">
-                  {documentNumberForDisplay(d.number, d.year)}
-                </td>
-                <td className="record-title">
-                  <h2>{d.title}</h2>
-                  <p>{documentAuthorshipSummary(d)}</p>
-                  <span className="status">{d.status}</span>
-                </td>
-                <td data-label="Approved">{formatDate(d.dateApproved)}</td>
-                <td>
-                  <Link
-                    href={`/legislative/${kind}/${d.id}`}
-                    className="text-link"
-                  >
-                    View record
-                    <ArrowUpRight size={14} />
-                  </Link>
-                </td>
+      <TermResults>
+        <div className="results-count" aria-live="polite">
+          {filtered.length} {kind} found{" "}
+          <span>Published legislative records</span>
+        </div>
+        {filtered.length > 0 && (
+          <table className="legislative-table">
+            <caption className="sr-only">Published {kind}</caption>
+            <colgroup>
+              <col className="record-number" />
+              <col />
+              <col className="record-date" />
+              <col className="record-actions" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">No.</th>
+                <th scope="col">
+                  {kind === "ordinances" ? "Ordinance" : "Resolution"} title
+                </th>
+                <th scope="col">Approved</th>
+                <th scope="col">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {!filtered.length && <EmptyState />}
+            </thead>
+            <tbody>
+              {filtered.map((d) => (
+                <tr key={d.id}>
+                  <td data-label="No.">
+                    {documentNumberForDisplay(d.number, d.year)}
+                  </td>
+                  <td className="record-title">
+                    <h2>{d.title}</h2>
+                    <p>{documentAuthorshipSummary(d)}</p>
+                    <span className="status">{d.status}</span>
+                  </td>
+                  <td data-label="Approved">{formatDate(d.dateApproved)}</td>
+                  <td>
+                    <Link
+                      href={`/legislative/${kind}/${d.id}`}
+                      className="text-link"
+                    >
+                      View record
+                      <ArrowUpRight size={14} />
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {!filtered.length && <EmptyState />}
+      </TermResults>
     </>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { type LegislativeTerm, termDisplayName } from "@/lib/legislative/terms";
+import { formatDate } from "@/lib/utils";
+import { useTermNavigation } from "./TermNavigation";
 export function TermSelector({
   terms,
   selected,
@@ -12,7 +14,7 @@ export function TermSelector({
   today: string;
   compact?: boolean;
 }) {
-  const router = useRouter();
+  const { pending, navigate } = useTermNavigation();
   const pathname = usePathname();
   const params = useSearchParams();
   const term = terms.find((t) => t.id === selected);
@@ -23,12 +25,13 @@ export function TermSelector({
         <select
           aria-label="Legislative Term"
           value={selected}
+          disabled={pending}
           onChange={(event) => {
             const next = new URLSearchParams(params.toString());
             next.set("term", event.target.value);
             next.delete("page");
             next.delete("historicalPage");
-            router.push(`${pathname}?${next}`);
+            navigate(`${pathname}?${next}`);
           }}
         >
           <option value="none" disabled>
@@ -44,13 +47,9 @@ export function TermSelector({
       </label>
       {term && (
         <p>
-          <time dateTime={term.start_date}>
-            {compact ? formatDate(term.start_date) : term.start_date}
-          </time>
+          <time dateTime={term.start_date}>{formatDate(term.start_date)}</time>
           {" – "}
-          <time dateTime={term.end_date}>
-            {compact ? formatDate(term.end_date) : term.end_date}
-          </time>
+          <time dateTime={term.end_date}>{formatDate(term.end_date)}</time>
         </p>
       )}
       {selected === "none" && (
@@ -61,13 +60,4 @@ export function TermSelector({
       )}
     </div>
   );
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value}T00:00:00Z`));
 }

@@ -11,6 +11,7 @@ import { parseLegislative } from "./validation";
 import { assignRecordTerm } from "./term-assignment";
 import { getTerms } from "./terms-server";
 import { termDisplayName } from "./terms";
+import { formatDate } from "@/lib/utils";
 
 export const DOCUMENT_EXPORT_MAX_ROWS = 5000;
 export const DOCUMENT_EXPORT_MAX_BYTES = 10 * 1024 * 1024;
@@ -18,6 +19,7 @@ export interface DocumentImportResult {
   ok: boolean;
   message: string;
   errors?: string[];
+  notices?: string[];
   count?: number;
 }
 export class DocumentTransferError extends Error {
@@ -229,6 +231,79 @@ export async function readDocumentReferences(
     }
   }
   return output;
+}
+
+/** Inform staff about existing sessions without making a session a prerequisite. */
+export async function readDocumentSessionNotices(
+  context: OfficeContext,
+  officeId: string,
+  type: DocumentType,
+  rows: readonly Record<string, unknown>[],
+): Promise<string[]> {
+  authorizeDocumentTransfer(context, officeId, type, "write");
+  const unlinked = rows
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => !row.session_id);
+  if (!unlinked.length) return [];
+  const unavailable = [
+    "Session availability could not be checked. Review optional session links in Edit.",
+  ];
+  try {
+    const dates = [
+      ...new Set(
+        unlinked.map(({ row }) => text(row.date_approved || row.date)),
+      ),
+    ];
+    const termIds = [...new Set(unlinked.map(({ row }) => text(row.term_id)))];
+    const sessions: {
+      id: string;
+      name: string;
+      date: string;
+      term_id: string;
+    }[] = [];
+    let total: number | null = null;
+    for (let offset = 0; ;) {
+      const { data, error, count } = await context.client
+        .from("sessions")
+        .select("id,name,date,term_id", { count: "exact" })
+        .eq("office_id", officeId)
+        .eq("content_scope", "legislative")
+        .in("date", dates)
+        .in("term_id", termIds)
+        .order("id")
+        .range(offset, offset + 199);
+      if (
+        error ||
+        typeof count !== "number" ||
+        count > DOCUMENT_EXPORT_MAX_ROWS ||
+        (total !== null && total !== count) ||
+        !data ||
+        (!data.length && offset < count)
+      )
+        return unavailable;
+      total = count;
+      sessions.push(...data);
+      if (sessions.length > total) return unavailable;
+      if (sessions.length === total) break;
+      offset = sessions.length;
+    }
+    return unlinked.flatMap(({ row, index }) => {
+      const date = text(row.date_approved || row.date);
+      const matches = sessions.filter(
+        (session) => session.date === date && session.term_id === row.term_id,
+      );
+      if (!matches.length) return [];
+      const names = matches
+        .slice(0, 3)
+        .map((session) => session.name)
+        .join("; ");
+      return [
+        `Record ${index + 1}: ${matches.length === 1 ? "A session already exists" : `${matches.length} sessions already exist`} on ${formatDate(date)}: ${names}${matches.length > 3 ? "; …" : ""}. No session link was added.`,
+      ];
+    });
+  } catch {
+    return unavailable;
+  }
 }
 
 /** Preflight the complete file before the single transactional INSERT. */

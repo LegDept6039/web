@@ -733,6 +733,14 @@ h1,
   background: var(--gold);
   transform: translateY(-3px);
 }
+.official-service-years {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.official-service-years > span {
+  font-weight: 600;
+}
 .official-description {
   margin-top: 16px;
   padding-top: 14px;
@@ -3317,6 +3325,15 @@ footer {
 .term-selector select { max-width:100%; padding:10px; background:white; border:1px solid #bac8d3; border-radius:4px; color:var(--navy); }
 .term-selector p { font-size:13px; color:var(--muted); }
 
+/* Query-only term switches keep their controls and replace stale records. */
+.term-navigation, .term-results { min-width: 0; }
+.term-loading { margin-block: 20px 24px; }
+.term-loading-label { margin-bottom: 16px; color: var(--muted); font-size: 14px; }
+.term-navigation[data-pending="true"] .term-current-summary { visibility: hidden; }
+html:has(.term-navigation[data-pending="true"]),
+html:has(.term-navigation[data-pending="true"]) * { cursor: progress !important; }
+.term-filter-fields { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: end; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
 /* Keep the public council roster close to its heading and filters. */
 .council-page .page-hero { padding: 20px 0 28px; }
 .council-page .breadcrumb { margin-bottom: 20px; }
@@ -3337,6 +3354,8 @@ footer {
 .council-roster-table th, .council-roster-table td { padding: 10px 14px; vertical-align: top; overflow-wrap: anywhere; }
 .council-roster-table thead { background: #eaf1f6; }
 .council-roster-table thead th:first-child { width: 50%; }
+.council-roster-table.has-service-years thead th:first-child { width: 48%; }
+.council-roster-table.has-service-years thead th:nth-child(2) { width: 30%; }
 .council-roster-table th { font-weight: 600; }
 .council-roster-table tbody tr + tr { border-top: 1px solid var(--line); }
 .council-roster-table th p { margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 400; }

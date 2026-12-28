@@ -9,6 +9,10 @@ import { publicationPosition } from "./publication";
 import { departmentHeadPhotoVisibility } from "./department-photo-visibility";
 import { normalizeContactNumber } from "@/lib/content/department-contact";
 import {
+  hasOfficialServiceYearSuffix,
+  normalizeOfficialServiceYears,
+} from "@/lib/officials/service-years";
+import {
   definitions,
   decodeRecord,
   type Collection,
@@ -26,7 +30,11 @@ export function label(value: string) {
   const result = value.replace(/([A-Z])/g, " $1").replaceAll("_", " ");
   return result.charAt(0).toUpperCase() + result.slice(1);
 }
-export function parseContent(collection: Collection, form: FormData) {
+export function parseContent(
+  collection: Collection,
+  form: FormData,
+  existing: Record<string, unknown> | null = null,
+) {
   let serviceDocument: RichNode | null = null;
   if (collection === "services") {
     if (form.has("rich_body")) {
@@ -71,6 +79,20 @@ export function parseContent(collection: Collection, form: FormData) {
     if (collection === "services" && field.column === "steps" && !raw)
       row.steps = [];
     else if (field.kind === "boolean") row[field.column] = raw === "on";
+    else if (collection === "officials" && field.column === "service_years") {
+      if (form.getAll("service_years").length > 1)
+        throw new Error("Enter one value for years served.");
+      row.service_years = normalizeOfficialServiceYears(
+        form.has("service_years")
+          ? form.get("service_years")
+          : existing?.service_years,
+      );
+    } else if (
+      collection === "officials" &&
+      field.column === "description" &&
+      form.get("branch") === "legislative"
+    )
+      row.description = raw;
     else if (field.optional && !raw) row[field.column] = null;
     else {
       if (!raw) throw new Error(`${label(field.column)} is required.`);
@@ -96,6 +118,14 @@ export function parseContent(collection: Collection, form: FormData) {
   if (collection === "services") row.rich_body = serviceDocument;
   if (collection === "contacts")
     row.value = normalizeContactNumber(String(row.type), String(row.value));
+  if (
+    collection === "officials" &&
+    row.branch === "legislative" &&
+    hasOfficialServiceYearSuffix(String(row.name))
+  )
+    throw new Error(
+      "Enter service years in Years served and keep only the member's name in Name.",
+    );
   decodeRecord(collection, row);
   if (
     ["officials", "contacts", "programs", "news", "services"].includes(

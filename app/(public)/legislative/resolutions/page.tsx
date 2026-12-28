@@ -1,6 +1,7 @@
 import { publicTerm } from "@/lib/legislative/terms-server";
 import { philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
+import { TermNavigation } from "@/components/legislative/TermNavigation";
 import type { Metadata } from "next";
 import { getResolutionArchive } from "@/lib/legislative/resolution-archive-server";
 import { PageHero } from "@/components/shared/ui";
@@ -33,12 +34,14 @@ export default async function Page({
         description="Explore local measures and the decisions that shape our municipality."
       />
       <section className="container section">
-        <TermSelector
-          terms={terms}
-          selected={selected}
-          today={philippineDate()}
-        />
-        <ResolutionArchive result={result} term={selected} />
+        <TermNavigation>
+          <TermSelector
+            terms={terms}
+            selected={selected}
+            today={philippineDate()}
+          />
+          <ResolutionArchive result={result} term={selected} />
+        </TermNavigation>
       </section>
     </>
   );

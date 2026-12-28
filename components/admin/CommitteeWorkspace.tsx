@@ -5,6 +5,10 @@ import { AdminPagination } from "./AdminPagination";
 import { AdminActionLink } from "./AdminActionLink";
 import { pageDetails } from "@/lib/admin/pagination";
 import { TermSelector } from "@/components/legislative/TermSelector";
+import {
+  TermNavigation,
+  TermResults,
+} from "@/components/legislative/TermNavigation";
 import { legislativeOptions } from "@/lib/legislative/server";
 import { selectedTerm, philippineDate } from "@/lib/legislative/terms";
 import {
@@ -120,7 +124,7 @@ export async function CommitteeWorkspace({
     historicalPage,
   };
   return (
-    <>
+    <TermNavigation>
       <ContentBreadcrumb
         context={context}
         office={owner.id}
@@ -139,138 +143,141 @@ export async function CommitteeWorkspace({
         selected={selected}
         today={philippineDate()}
       />
-      {saved && <p role="status">Record saved successfully.</p>}
-      {selected !== "unassigned" && (
-        <>
-          <p className="staff-note">
-            Every term has a published composition for each Master Committee.
-            Edit a composition to assign this term’s officials. Unfilled
-            positions remain unassigned.
-          </p>
-          {hasTerm && rows.some((row) => row.published !== true) && (
-            <p role="alert" className="staff-note">
-              Some committee compositions are unpublished. Ask Superadmin to
-              apply the automatic committee publication update.
+      <TermResults variant="table">
+        {saved && <p role="status">Record saved successfully.</p>}
+        {selected !== "unassigned" && (
+          <>
+            <p className="staff-note">
+              Every term has a published composition for each Master Committee.
+              Edit a composition to assign this term’s officials. Unfilled
+              positions remain unassigned.
             </p>
-          )}
-          {hasTerm &&
-            masters.some(
-              (master) => !rows.some((row) => row.master_id === master.id),
-            ) && (
+            {hasTerm && rows.some((row) => row.published !== true) && (
               <p role="alert" className="staff-note">
-                Some committee compositions are missing. Restore them below or
-                ask Superadmin to finish automatic committee setup.
+                Some committee compositions are unpublished. Ask Superadmin to
+                apply the automatic committee publication update.
               </p>
             )}
-          <div className="admin-table-wrap">
-            <table className="admin-table committee-composition-table">
-              <thead>
-                <tr>
-                  <th>Committee</th>
-                  <th>Chairperson</th>
-                  <th>Vice-Chairperson</th>
-                  <th>Members</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {masters
-                  .slice(pagination.from, pagination.to + 1)
-                  .map((master) => {
-                    const row = rows.find((r) => r.master_id === master.id);
-                    return (
-                      <tr key={master.id}>
-                        <td>
-                          {master.name}
-                          {Boolean(row && row.name !== master.name) && (
-                            <small className="staff-note">
-                              Saved name: {String(row?.name)}
-                            </small>
-                          )}
-                        </td>
-                        {compositionCells(row)}
-                        <td className="admin-actions-cell">
-                          {row ? (
-                            edit(row)
-                          ) : canWrite && hasTerm ? (
-                            <AdminActionLink
-                              href={`/admin/content/committees/new?office=${owner.id}&master=${master.id}&term=${selected}`}
-                              action="edit"
-                              label="Restore composition"
-                            />
-                          ) : hasTerm ? (
-                            "Unavailable"
-                          ) : (
-                            "Select a term"
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-          <AdminPagination
-            pagination={pagination}
-            params={paginationParams}
-            label="Committee pagination"
-          />
-          {!options.masters?.length && (
-            <p>
-              No master committees yet. Ask Superadmin to add the verified
-              standing committee list.
+            {hasTerm &&
+              masters.some(
+                (master) => !rows.some((row) => row.master_id === master.id),
+              ) && (
+                <p role="alert" className="staff-note">
+                  Some committee compositions are missing. Restore them below or
+                  ask Superadmin to finish automatic committee setup.
+                </p>
+              )}
+            <div className="admin-table-wrap">
+              <table className="admin-table committee-composition-table">
+                <thead>
+                  <tr>
+                    <th>Committee</th>
+                    <th>Chairperson</th>
+                    <th>Vice-Chairperson</th>
+                    <th>Members</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {masters
+                    .slice(pagination.from, pagination.to + 1)
+                    .map((master) => {
+                      const row = rows.find((r) => r.master_id === master.id);
+                      return (
+                        <tr key={master.id}>
+                          <td>
+                            {master.name}
+                            {Boolean(row && row.name !== master.name) && (
+                              <small className="staff-note">
+                                Saved name: {String(row?.name)}
+                              </small>
+                            )}
+                          </td>
+                          {compositionCells(row)}
+                          <td className="admin-actions-cell">
+                            {row ? (
+                              edit(row)
+                            ) : canWrite && hasTerm ? (
+                              <AdminActionLink
+                                href={`/admin/content/committees/new?office=${owner.id}&master=${master.id}&term=${selected}`}
+                                action="edit"
+                                label="Restore composition"
+                              />
+                            ) : hasTerm ? (
+                              "Unavailable"
+                            ) : (
+                              "Select a term"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+            <AdminPagination
+              pagination={pagination}
+              params={paginationParams}
+              label="Committee pagination"
+            />
+            {!options.masters?.length && (
+              <p>
+                No master committees yet. Ask Superadmin to add the verified
+                standing committee list.
+              </p>
+            )}
+          </>
+        )}
+        {historical.length > 0 && (
+          <>
+            <h2>
+              {selected === "unassigned"
+                ? "Unassigned Historical Records"
+                : "Historical Associations to Review"}
+            </h2>
+            <p className="staff-note">
+              These existing records are preserved. Review the master
+              association and term before saving; document links and saved names
+              stay intact.
             </p>
-          )}
-        </>
-      )}
-      {historical.length > 0 && (
-        <>
-          <h2>
-            {selected === "unassigned"
-              ? "Unassigned Historical Records"
-              : "Historical Associations to Review"}
-          </h2>
-          <p className="staff-note">
-            These existing records are preserved. Review the master association
-            and term before saving; document links and saved names stay intact.
-          </p>
-          <div className="admin-table-wrap">
-            <table className="admin-table committee-composition-table">
-              <thead>
-                <tr>
-                  <th>Saved Committee Name</th>
-                  <th>Chairperson</th>
-                  <th>Vice-Chairperson</th>
-                  <th>Members</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historical
-                  .slice(historyPagination.from, historyPagination.to + 1)
-                  .map((row) => (
-                    <tr key={String(row.id)}>
-                      <td>{String(row.name)}</td>
-                      {compositionCells(row)}
-                      <td className="admin-actions-cell">{edit(row)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-          <AdminPagination
-            pagination={historyPagination}
-            params={paginationParams}
-            pageKey="historicalPage"
-            label="Historical committee pagination"
-          />
-        </>
-      )}
-      {selected === "unassigned" && !historical.length && (
-        <p>No unassigned historical records.</p>
-      )}
-    </>
+            <div className="admin-table-wrap">
+              <table className="admin-table committee-composition-table">
+                <thead>
+                  <tr>
+                    <th>Saved Committee Name</th>
+                    <th>Chairperson</th>
+                    <th>Vice-Chairperson</th>
+                    <th>Members</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historical
+                    .slice(historyPagination.from, historyPagination.to + 1)
+                    .map((row) => (
+                      <tr key={String(row.id)}>
+                        <td>{String(row.name)}</td>
+                        {compositionCells(row)}
+                        <td className="admin-actions-cell">{edit(row)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+            <AdminPagination
+              pagination={historyPagination}
+              params={paginationParams}
+              pageKey="historicalPage"
+              label="Historical committee pagination"
+            />
+          </>
+        )}
+        {selected === "unassigned" && !historical.length && (
+          <p>No unassigned historical records.</p>
+        )}
+      </TermResults>
+    </TermNavigation>
   );
 }

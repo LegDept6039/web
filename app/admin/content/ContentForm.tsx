@@ -1,5 +1,6 @@
 "use client";
 import { LegislativeFields } from "@/components/admin/LegislativeFields";
+import { DateInput } from "@/components/admin/DateInput";
 import {
   PdfAttachment,
   type ArchiveAttachmentReadiness,
@@ -621,6 +622,7 @@ export function ContentForm({
           )}
           {legislative && (
             <LegislativeFields
+              onDateChange={setDocumentDate}
               collection={collection}
               row={row}
               options={legislativeOptions}
@@ -760,7 +762,13 @@ export function ContentForm({
               );
             if (
               collection === "officials" &&
-              (["id", "photoUrl", "legislativeRole", "branch"].includes(name) ||
+              ([
+                "id",
+                "photoUrl",
+                "legislativeRole",
+                "branch",
+                "serviceYears",
+              ].includes(name) ||
                 (scope === "legislative" && name === "role"))
             )
               return null;
@@ -789,6 +797,8 @@ export function ContentForm({
                       <option key={v}>{v}</option>
                     ))}
                   </select>
+                ) : field.kind === "date" ? (
+                  <DateInput {...props} aria-label={label(name)} />
                 ) : field.kind === "list" ? (
                   <>
                     <textarea
@@ -816,13 +826,7 @@ export function ContentForm({
                     readOnly={Boolean(
                       original && field.column === definition.key,
                     )}
-                    type={
-                      field.kind === "integer"
-                        ? "number"
-                        : field.kind === "date"
-                          ? "date"
-                          : "text"
-                    }
+                    type={field.kind === "integer" ? "number" : "text"}
                   />
                 )}
               </label>

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Collection } from "@/lib/content/schema";
 import { getTerms } from "./terms-server";
 import { termForDate } from "./terms";
+import { isDocumentSessionOptional } from "./document-session-policy";
 export async function assignRecordTerm(
   client: SupabaseClient,
   collection: Collection,
@@ -23,29 +24,27 @@ export async function assignRecordTerm(
     );
   row.term_id = id;
   if (
-    ["ordinances", "resolutions"].includes(collection) ||
-    (collection === "documents" &&
-      ["agenda", "minutes"].includes(String(row.document_type)))
+    isDocumentSessionOptional(collection, row.document_type) &&
+    row.session_id
   ) {
-    let query = client
+    const query = client
       .from("sessions")
       .select("id")
       .eq("office_id", row.office_id)
       .eq("content_scope", "legislative")
       .eq("term_id", id)
-      .eq("date", row.date_approved || row.date);
-    if (row.session_id) query = query.eq("id", row.session_id);
+      .eq("date", row.date_approved || row.date)
+      .eq("id", row.session_id);
     const { data, error } = await query.order("id").limit(2);
     if (error)
       throw new Error("Unable to match the session. Please try again.");
     if (!data?.length)
       throw new Error(
-        "No matching session. Choose or create a session held on this document date in the same Legislative office and term.",
+        "Session must match the document date, Legislative office and term.",
       );
     if (data.length > 1)
       throw new Error(
         "Multiple sessions were held on this date. Choose the correct session.",
       );
-    row.session_id = data[0].id;
   }
 }

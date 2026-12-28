@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { formatDateInput } from "../lib/admin/date-input";
 
 const current = "20000000-0000-4000-8000-000000000001";
 
@@ -58,7 +59,12 @@ test("optional term names save and clear while required dates supply public labe
   const table = page.locator("main table");
   let row = table
     .getByRole("row")
-    .filter({ has: page.getByRole("cell", { name: start, exact: true }) });
+    .filter({
+      has: page.getByRole("cell", {
+        name: formatDateInput(start),
+        exact: true,
+      }),
+    });
   await expect(row.getByRole("cell").first()).toHaveText(years);
   await expect(row).toContainText("Upcoming");
   const editHref = await row
@@ -71,8 +77,8 @@ test("optional term names save and clear while required dates supply public labe
 
   await page.goto(editUrl.href);
   await expect(name).toHaveValue("");
-  await expect(startDate).toHaveValue(start);
-  await expect(endDate).toHaveValue(end);
+  await expect(startDate).toHaveValue(formatDateInput(start));
+  await expect(endDate).toHaveValue(formatDateInput(end));
   await page.reload();
   await expect(name).toHaveValue("");
   const councilName = `Optional Council ${info.project.name}`;
@@ -81,7 +87,12 @@ test("optional term names save and clear while required dates supply public labe
   await expect(page.getByRole("status")).toHaveText("Term saved.");
   row = table
     .getByRole("row")
-    .filter({ has: page.getByRole("cell", { name: start, exact: true }) });
+    .filter({
+      has: page.getByRole("cell", {
+        name: formatDateInput(start),
+        exact: true,
+      }),
+    });
   await expect(row.getByRole("cell").first()).toHaveText(
     `${councilName} ${years}`,
   );
@@ -92,7 +103,12 @@ test("optional term names save and clear while required dates supply public labe
   await expect(page.getByRole("status")).toHaveText("Term saved.");
   row = table
     .getByRole("row")
-    .filter({ has: page.getByRole("cell", { name: start, exact: true }) });
+    .filter({
+      has: page.getByRole("cell", {
+        name: formatDateInput(start),
+        exact: true,
+      }),
+    });
   await expect(row.getByRole("cell").first()).toHaveText(years);
   await row.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(editUrl.href);
@@ -100,8 +116,8 @@ test("optional term names save and clear while required dates supply public labe
   await page.reload();
   await expect(page.locator('input[name="id"]')).toHaveValue(id!);
   await expect(name).toHaveValue("");
-  await expect(startDate).toHaveValue(start);
-  await expect(endDate).toHaveValue(end);
+  await expect(startDate).toHaveValue(formatDateInput(start));
+  await expect(endDate).toHaveValue(formatDateInput(end));
   await page.screenshot({
     path: info.outputPath("optional-name-term-form.png"),
     fullPage: true,
@@ -115,8 +131,10 @@ test("optional term names save and clear while required dates supply public labe
   await page.goto(`/legislative/sessions?term=${id}`);
   await expect(selector).toHaveValue(id!);
   await expect(selector.locator("option:checked")).toHaveText(years);
-  await expect(page.locator(".term-selector")).toContainText(start);
-  await expect(page.locator(".term-selector")).toContainText(end);
+  await expect(page.locator(".term-selector time")).toHaveText([
+    formatDateInput(start),
+    formatDateInput(end),
+  ]);
   await selector.selectOption(current);
   await expect(selector.locator("option:checked")).toHaveText("2025-Current");
   await expect(

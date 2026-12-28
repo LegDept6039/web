@@ -40,6 +40,11 @@
   min-height: 110px;
   resize: vertical;
 }
+.date-input-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
 .staff-derived-value {
   display: block;
   min-width: 0;
@@ -895,6 +900,7 @@ html:has(.admin-shell) {
 }
 
 .staff-form label:has(> input:required)::before,
+.staff-form label:has(> .date-input-field > input:required)::before,
 .staff-form label:has(> select:required)::before,
 .staff-form label:has(> textarea:required)::before {
   content: "* " / "";
@@ -1016,6 +1022,7 @@ html:has(.admin-shell) {
 .department-photo-visibility input[type="checkbox"] { flex-shrink: 0; margin-top: 2px; }
 .department-photo-visibility .staff-note { margin-top: 8px; font-size: 12px; line-height: 1.6; }
 .department-editor-fields { display: grid; gap: 20px; min-width: 0; }
+.official-service-years-field { display: grid; gap: 6px; min-width: 0; }
 .department-editor-fields .department-editor-name { font-size: 24px; font-family: Georgia, serif; }
 .department-page-editor textarea { text-align: justify; line-height: 1.8; font-weight: 400; }
 .department-editor-about { margin-top: 40px; }

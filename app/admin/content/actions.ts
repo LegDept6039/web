@@ -246,7 +246,7 @@ export async function saveContent(
     row =
       scope === "legislative" && usesLegislativeFields(collection)
         ? parseLegislative(collection, form, existing)
-        : parseContent(collection, form);
+        : parseContent(collection, form, existing);
     if (collection === "departments")
       row.show_head_photo_on_page = departmentHeadPhotoVisibility(
         form,

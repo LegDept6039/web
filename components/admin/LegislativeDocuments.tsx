@@ -9,6 +9,12 @@ import type { Collection } from "@/lib/content/schema";
 import { AdminPagination } from "./AdminPagination";
 import { AdminActionLink } from "./AdminActionLink";
 import { loadAdminPage } from "@/lib/admin/pagination";
+import { formatDate } from "@/lib/utils";
+import {
+  TermFilterForm,
+  TermNavigation,
+  TermResults,
+} from "@/components/legislative/TermNavigation";
 export interface DocumentQuery {
   term?: string;
   office?: string;
@@ -87,7 +93,7 @@ export async function LegislativeDocuments({
   );
   const office = params.office ? `office=${params.office}` : "";
   return (
-    <>
+    <TermNavigation>
       <h1>{heading}</h1>
       {params.saved && <p role="status">Record saved successfully.</p>}
       <div className="admin-toolbar">
@@ -116,7 +122,10 @@ export async function LegislativeDocuments({
             }))}
         />
       </div>
-      <form className="staff-form legislative-filters" method="get">
+      <TermFilterForm
+        key={JSON.stringify([selected, q, sort, type, params.office])}
+        className="staff-form legislative-filters"
+      >
         <input type="hidden" name="office" value={params.office || ""} />
         {type && <input type="hidden" name="type" value={type} />}
         <label>
@@ -147,69 +156,71 @@ export async function LegislativeDocuments({
           </select>
         </label>
         <button className="button button-blue">Apply</button>
-      </form>
-      {error ? (
-        <p role="alert">
-          Unable to load documents. Check that migration 014 is installed.
-        </p>
-      ) : (
-        <>
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Type</th>
-                  <th>Number</th>
-                  <th>Date</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.map((r) => (
-                  <tr key={`${r.collection}:${r.id}`}>
-                    <td>{r.title}</td>
-                    <td>
-                      {isDocumentType(r.document_type)
-                        ? documentTypes[
-                            r.document_type as keyof typeof documentTypes
-                          ]
-                        : "Existing document"}
-                    </td>
-                    <td>{r.number || "-"}</td>
-                    <td>{r.date}</td>
-                    <td className="admin-actions-cell">
-                      <div className="admin-row-actions">
-                        <AdminActionLink
-                          href={`/admin/content/${r.collection}/view/${r.id}?office=${r.office_id}`}
-                          action="view"
-                        />
-                        {available(
-                          context,
-                          r.collection,
-                          r.office_id,
-                          "write",
-                        ) && (
-                          <AdminActionLink
-                            href={`/admin/content/${r.collection}/edit/${r.id}?office=${r.office_id}`}
-                            action="edit"
-                          />
-                        )}
-                      </div>
-                    </td>
+      </TermFilterForm>
+      <TermResults variant="table">
+        {error ? (
+          <p role="alert">
+            Unable to load documents. Check that migration 014 is installed.
+          </p>
+        ) : (
+          <>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Number</th>
+                    <th>Date</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!data?.length && <p>No published documents found.</p>}
-          <AdminPagination
-            pagination={pagination}
-            params={{ ...params, term: selected, type, q, sort }}
-            label="Documents pagination"
-          />
-        </>
-      )}
-    </>
+                </thead>
+                <tbody>
+                  {data?.map((r) => (
+                    <tr key={`${r.collection}:${r.id}`}>
+                      <td>{r.title}</td>
+                      <td>
+                        {isDocumentType(r.document_type)
+                          ? documentTypes[
+                              r.document_type as keyof typeof documentTypes
+                            ]
+                          : "Existing document"}
+                      </td>
+                      <td>{r.number || "-"}</td>
+                      <td>{formatDate(r.date)}</td>
+                      <td className="admin-actions-cell">
+                        <div className="admin-row-actions">
+                          <AdminActionLink
+                            href={`/admin/content/${r.collection}/view/${r.id}?office=${r.office_id}`}
+                            action="view"
+                          />
+                          {available(
+                            context,
+                            r.collection,
+                            r.office_id,
+                            "write",
+                          ) && (
+                            <AdminActionLink
+                              href={`/admin/content/${r.collection}/edit/${r.id}?office=${r.office_id}`}
+                              action="edit"
+                            />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!data?.length && <p>No published documents found.</p>}
+            <AdminPagination
+              pagination={pagination}
+              params={{ ...params, term: selected, type, q, sort }}
+              label="Documents pagination"
+            />
+          </>
+        )}
+      </TermResults>
+    </TermNavigation>
   );
 }
