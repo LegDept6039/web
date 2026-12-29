@@ -19,7 +19,9 @@ export default async function Page({
   const params = await searchParams;
   const value = (key: string) =>
     typeof params[key] === "string" ? params[key] : undefined;
-  const { terms, selected } = await publicTerm(value("term"));
+  const { terms, selected } = await publicTerm(value("term"), {
+    allowAll: true,
+  });
   const result = await getResolutionArchive({
     term: selected,
     year: value("year"),
@@ -36,6 +38,7 @@ export default async function Page({
       <section className="container section">
         <TermNavigation>
           <TermSelector
+            allowAll
             terms={terms}
             selected={selected}
             today={philippineDate()}

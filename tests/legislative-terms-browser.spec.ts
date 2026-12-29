@@ -2,6 +2,52 @@ import { test, expect } from "@playwright/test";
 const office = "10000000-0000-4000-8000-000000000004";
 const current = "20000000-0000-4000-8000-000000000001",
   previous = "20000000-0000-4000-8000-000000000002";
+
+test("public document lists offer All terms and preserve the selected document type", async ({
+  page,
+}) => {
+  const term = page.getByLabel("Legislative Term", { exact: true });
+  await page.goto("/legislative/ordinances");
+  await expect(term).toHaveValue(current);
+  await expect(
+    term.getByRole("option", { name: "All terms", exact: true }),
+  ).toHaveAttribute("value", "all");
+  await term.selectOption("all");
+  await expect(page).toHaveURL((url) => url.searchParams.get("term") === "all");
+  await expect(term).toHaveValue("all");
+  await expect(page.locator(".term-selector time")).toHaveCount(0);
+
+  await page.goto(`/legislative/documents?type=agenda&term=${previous}&page=2`);
+  await term.selectOption("all");
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("term") === "all" &&
+      url.searchParams.get("type") === "agenda" &&
+      !url.searchParams.has("page"),
+  );
+  const types = page.getByRole("navigation", { name: "Document types" });
+  await expect(
+    types.getByRole("link", { name: "All documents", exact: true }),
+  ).toHaveAttribute("href", "/legislative/documents?term=all");
+  await types.getByRole("link", { name: "Minutes", exact: true }).click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("term") === "all" &&
+      url.searchParams.get("type") === "minutes",
+  );
+  await expect(term).toHaveValue("all");
+  await page.goBack();
+  await expect(term).toHaveValue("all");
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get("type") === "agenda",
+  );
+
+  await page.goto("/legislative/members");
+  await expect(
+    term.getByRole("option", { name: "All terms", exact: true }),
+  ).toHaveCount(0);
+});
+
 test("homepage leadership shows only the current term before applying its card limit", async ({
   page,
 }, info) => {

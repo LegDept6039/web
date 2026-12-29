@@ -2,6 +2,7 @@ import type { SupabaseConfig } from "@/lib/content/config";
 import { decodeRecord } from "@/lib/content/schema";
 import type { ContentFetch } from "@/lib/content/supabase";
 import type { LegislativeDocument } from "@/types";
+import { inTerm } from "./terms";
 
 export type ResolutionListItem = Pick<
   LegislativeDocument,
@@ -125,11 +126,13 @@ function literalSearch(query: string) {
 }
 
 function scopeParams(term: string) {
-  return new URLSearchParams({
+  const params = new URLSearchParams({
     published: "eq.true",
     content_scope: "eq.legislative",
-    term_id: term === "unassigned" ? "is.null" : `eq.${term}`,
   });
+  if (term !== "all")
+    params.set("term_id", term === "unassigned" ? "is.null" : `eq.${term}`);
+  return params;
 }
 
 function pageParams(
@@ -321,9 +324,7 @@ export function readMockResolutionArchive(
     state.term === "none"
       ? []
       : documents.filter(
-          (d) =>
-            d.contentScope !== "executive" &&
-            (state.term === "unassigned" ? !d.termId : d.termId === state.term),
+          (d) => d.contentScope !== "executive" && inTerm(d, state.term),
         );
   const years = [...new Set(scoped.map((d) => d.year))].sort((a, b) => b - a);
   const matching = scoped

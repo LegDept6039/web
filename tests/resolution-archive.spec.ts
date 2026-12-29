@@ -175,10 +175,108 @@ test("archive pages and filters all matching published records before slicing", 
   expect(errors).toEqual([]);
 });
 
-test("record navigation is soft, single-record, and restores filters and page", async ({
+test("All terms combines published archives and keeps filters when switching terms", async ({
   page,
 }, info) => {
-  const source = `${archive}?term=${currentTerm}&year=2026&q=APPROVING&page=5`;
+  await page.goto(archive);
+  const term = page.getByRole("combobox", { name: "Legislative Term" });
+  const year = page.getByRole("combobox", { name: "Filter by year" });
+  const rows = page.locator(".legislative-table tbody tr");
+  const count = page.locator(".results-count");
+  await expect(term).toHaveValue(currentTerm);
+  await expect(count).toContainText("142 resolutions found");
+  await expect(
+    term.getByRole("option", { name: "All terms", exact: true }),
+  ).toHaveAttribute("value", "all");
+
+  await term.selectOption("all");
+  await expect(page).toHaveURL((url) => url.searchParams.get("term") === "all");
+  await expect(count).toContainText("144 resolutions found");
+  await expect(rows).toHaveCount(25);
+  await expect(year.locator("option")).toHaveText([
+    "All years",
+    "2026",
+    "2025",
+    "2024",
+    "1980",
+  ]);
+  const pagination = page.getByRole("navigation", {
+    name: "Resolutions pagination",
+  });
+  await pagination.getByRole("link", { name: "Page 6", exact: true }).click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("term") === "all" &&
+      url.searchParams.get("page") === "6",
+  );
+  await expect(rows).toHaveCount(19);
+  await expect(rows).toContainText([
+    /Previous council water program/,
+    /Unassigned historical resolution/,
+  ]);
+  await expect(page.locator("main")).not.toContainText("PRIVATE DRAFT");
+  await expect(page.locator("main")).not.toContainText("EXECUTIVE ONLY");
+  await expectNoOverflow(page);
+  await page.screenshot({
+    path: info.outputPath("archive-all-terms.png"),
+    fullPage: true,
+  });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: info.outputPath("archive-all-terms-viewport.png"),
+  });
+
+  await term.selectOption(previousTerm);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("term") === previousTerm &&
+      !url.searchParams.has("page"),
+  );
+  await expect(count).toContainText("1 resolutions found");
+  await term.selectOption("all");
+  await expect(count).toContainText("144 resolutions found");
+  await search(page, "232");
+  await expect(rows).toHaveCount(2);
+  await year.selectOption("2024");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("232-2024");
+  await term.selectOption(currentTerm);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("term") === currentTerm &&
+      url.searchParams.get("year") === "2024" &&
+      url.searchParams.get("q") === "232" &&
+      !url.searchParams.has("page"),
+  );
+  await expect(count).toContainText("0 resolutions found");
+  await term.selectOption("all");
+  await expect(count).toContainText("1 resolutions found");
+  await page.getByRole("link", { name: "Reset", exact: true }).click();
+  await expect(term).toHaveValue("all");
+  await expect(count).toContainText("144 resolutions found");
+
+  const allTermRequests = transportRequests().filter(
+    (request) =>
+      request.table === "resolutions" &&
+      !new URL(request.url).searchParams.has("term_id") &&
+      !new URL(request.url).searchParams.has("id"),
+  );
+  expect(allTermRequests.length).toBeGreaterThan(0);
+  for (const request of allTermRequests) {
+    const params = new URL(request.url).searchParams;
+    expect(params.get("published")).toBe("eq.true");
+    expect(params.get("content_scope")).toBe("eq.legislative");
+    if (params.get("select") !== "year") {
+      expect(Number(params.get("limit"))).toBeLessThanOrEqual(25);
+      expect(request.returned).toBeLessThanOrEqual(25);
+    }
+  }
+});
+
+test("record navigation is soft, single-record, and restores All terms filters and page", async ({
+  page,
+}, info) => {
+  const source = `${archive}?term=all&year=2026&q=APPROVING&page=5`;
   await page.goto(source);
   await expect(page.locator(".results-count")).toContainText(
     "102 resolutions found",

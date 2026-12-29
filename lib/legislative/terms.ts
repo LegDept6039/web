@@ -48,9 +48,10 @@ export function selectedTerm(
   return termForDate(terms, today)?.id || "none";
 }
 export function inTerm(record: { termId?: string }, selected: string) {
-  return selected === "unassigned"
-    ? !record.termId
-    : record.termId === selected;
+  return (
+    selected === "all" ||
+    (selected === "unassigned" ? !record.termId : record.termId === selected)
+  );
 }
 export function validateTerm(name: string, start: string, end: string) {
   const valid = (value: string) =>

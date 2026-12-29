@@ -16,7 +16,9 @@ export default async function Page({
 }: {
   searchParams: Promise<{ term?: string }>;
 }) {
-  const { terms, selected } = await publicTerm((await searchParams).term);
+  const { terms, selected } = await publicTerm((await searchParams).term, {
+    allowAll: true,
+  });
   return (
     <>
       <PageHero
@@ -27,14 +29,15 @@ export default async function Page({
       <section className="container section">
         <TermNavigation>
           <TermSelector
+            allowAll
             terms={terms}
             selected={selected}
             today={philippineDate()}
           />
           <DocumentDirectory
             kind="ordinances"
-            documents={(await getOrdinances()).filter((d) =>
-              inTerm(d, selected),
+            documents={(await getOrdinances()).filter(
+              (d) => d.contentScope !== "executive" && inTerm(d, selected),
             )}
           />
         </TermNavigation>

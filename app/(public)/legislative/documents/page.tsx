@@ -16,7 +16,7 @@ export default async function Page({
   searchParams: Promise<{ term?: string; type?: string }>;
 }) {
   const { type, term } = await searchParams;
-  const { terms, selected } = await publicTerm(term);
+  const { terms, selected } = await publicTerm(term, { allowAll: true });
   const records = await getCollection("documents", {
     content_scope: "legislative",
     ...(type && ["agenda", "minutes", "executive-order"].includes(type)
@@ -33,6 +33,7 @@ export default async function Page({
       <section className="container section">
         <TermNavigation>
           <TermSelector
+            allowAll
             terms={terms}
             selected={selected}
             today={philippineDate()}

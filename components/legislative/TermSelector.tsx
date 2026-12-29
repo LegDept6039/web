@@ -8,11 +8,13 @@ export function TermSelector({
   selected,
   today,
   compact = false,
+  allowAll = false,
 }: {
   terms: LegislativeTerm[];
   selected: string;
   today: string;
   compact?: boolean;
+  allowAll?: boolean;
 }) {
   const { pending, navigate } = useTermNavigation();
   const pathname = usePathname();
@@ -34,6 +36,7 @@ export function TermSelector({
             navigate(`${pathname}?${next}`);
           }}
         >
+          {allowAll && <option value="all">All terms</option>}
           <option value="none" disabled>
             No current term
           </option>
@@ -54,9 +57,13 @@ export function TermSelector({
       )}
       {selected === "none" && (
         <p>
-          No Legislative Term covers today. Choose a historical term to browse
-          its records.
+          No Legislative Term covers today. Choose{" "}
+          {allowAll ? "All terms or a historical term" : "a historical term"} to
+          browse records.
         </p>
+      )}
+      {allowAll && selected === "all" && (
+        <p>Showing all terms, including unassigned historical records.</p>
       )}
     </div>
   );

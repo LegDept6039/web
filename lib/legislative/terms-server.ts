@@ -41,7 +41,14 @@ export async function getTerms(
     if (rows.length < 500) return result;
   }
 }
-export async function publicTerm(requested?: string) {
+export async function publicTerm(
+  requested?: string,
+  { allowAll = false }: { allowAll?: boolean } = {},
+) {
   const terms = await getTerms();
-  return { terms, selected: selectedTerm(terms, requested) };
+  return {
+    terms,
+    selected:
+      allowAll && requested === "all" ? "all" : selectedTerm(terms, requested),
+  };
 }

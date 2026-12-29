@@ -42,9 +42,10 @@ function fixture(rows: Record<string, unknown>[], cap = 500) {
       (r) =>
         r.published === true &&
         r.content_scope === "legislative" &&
-        (params.get("term_id") === "is.null"
-          ? r.term_id == null
-          : r.term_id === params.get("term_id")?.slice(3)) &&
+        (!params.has("term_id") ||
+          (params.get("term_id") === "is.null"
+            ? r.term_id == null
+            : r.term_id === params.get("term_id")?.slice(3))) &&
         (!params.has("year") ||
           String(r.year) === params.get("year")?.slice(3)),
     );
@@ -170,6 +171,103 @@ test("archive paginates only after term/year/search, keeps exact totals and send
   expect(pageCall.get("limit")).toBe("25");
   expect(pageCall.get("year")).toBe("eq.2026");
   expect(pageCall.get("order")).toBe("date_approved.desc,id.asc");
+});
+
+test("all terms combines assigned and unassigned records while retaining publication and branch scope", async () => {
+  const terms = ["current-term", "past-term", null];
+  const rows = Array.from({ length: 60 }, (_, i) =>
+    row(i, { term_id: terms[i % terms.length] }),
+  );
+  rows.push(
+    row(60, {
+      term_id: "past-term",
+      year: 2019,
+      date_approved: "2019-11-09",
+    }),
+    row(61, {
+      term_id: null,
+      year: 2001,
+      date_approved: "2001-11-09",
+    }),
+    row(62, { term_id: "past-term", published: false, year: 1998 }),
+    row(63, { term_id: null, content_scope: "executive", year: 1995 }),
+  );
+  const source = fixture(rows);
+  const result = await readResolutionArchive(
+    { term: "all", page: "2" },
+    config,
+    source.request,
+  );
+  expect(result).toMatchObject({
+    total: 62,
+    page: 2,
+    pageSize: 25,
+    years: [2026, 2019, 2001],
+  });
+  expect(result.documents.map((d) => d.id)).toEqual(
+    rows.slice(25, 50).map((r) => r.id),
+  );
+  for (const { url } of source.calls) {
+    expect(url.searchParams.has("term_id")).toBe(false);
+    expect(url.searchParams.get("published")).toBe("eq.true");
+    expect(url.searchParams.get("content_scope")).toBe("eq.legislative");
+  }
+  for (const [term, total, years] of [
+    ["current-term", 20, [2026]],
+    ["past-term", 21, [2026, 2019]],
+    ["unassigned", 21, [2026, 2001]],
+  ] as const) {
+    expect(
+      await readResolutionArchive({ term }, config, fixture(rows).request),
+    ).toMatchObject({ total, years });
+  }
+});
+
+test("all-term search and year selection filter before pagination and preserve all archive years", async () => {
+  const rows = Array.from({ length: 60 }, (_, i) =>
+    row(i, {
+      term_id: ["current-term", "past-term", null][i % 3],
+      title: `Cross-term budget ${i}`,
+    }),
+  );
+  rows.push(
+    row(60, { title: "Unrelated community record" }),
+    row(61, {
+      term_id: null,
+      title: "Cross-term budget from history",
+      year: 2019,
+      date_approved: "2019-11-09",
+    }),
+  );
+  const source = fixture(rows);
+  const result = await readResolutionArchive(
+    { term: "all", q: "budget", year: "2026", page: "999" },
+    config,
+    source.request,
+  );
+  expect(result).toMatchObject({
+    total: 60,
+    page: 3,
+    years: [2026, 2019],
+    query: "budget",
+    year: "2026",
+  });
+  expect(result.documents.map((d) => d.id)).toEqual(
+    rows.slice(50, 60).map((r) => r.id),
+  );
+  for (const { url } of source.calls) {
+    const params = url.searchParams;
+    expect(params.has("term_id")).toBe(false);
+    expect(params.get("published")).toBe("eq.true");
+    expect(params.get("content_scope")).toBe("eq.legislative");
+    if (params.get("select") === "year") {
+      expect(params.has("year")).toBe(false);
+      expect(params.has("or")).toBe(false);
+    } else {
+      expect(params.get("year")).toBe("eq.2026");
+      expect(params.get("author_match.name")).toBe("imatch.budget");
+    }
+  }
 });
 
 test("search finds later-page numbers and joined author/coauthor names without loading officials separately", async () => {
@@ -406,6 +504,11 @@ test("archive URLs preserve only canonical public term/year/query/page state", (
   expect(new URL(href, "https://example.test").searchParams.get("q")).toBe(
     "budget & works",
   );
+  expect(
+    parseResolutionReturnTo(
+      resolutionArchiveHref({ term: "all", year: "2019", page: "2" }),
+    ),
+  ).toBe("/legislative/resolutions?term=all&year=2019&page=2");
   for (const value of [
     undefined,
     "https://other.test/legislative/resolutions?term=current-term",
@@ -460,6 +563,74 @@ test("explicit mock reads preserve pagination, term/year filters and literal sea
   expect(
     readMockResolutionArchive({ term: "past-term" }, documents).total,
   ).toBe(0);
+});
+
+test("mock all terms includes historical and unassigned records with combined years and pagination", () => {
+  const documents: LegislativeDocument[] = Array.from(
+    { length: 30 },
+    (_, index) => ({
+      id: `mock-${String(index).padStart(2, "0")}`,
+      number: `${index}-2026`,
+      title: "Community record",
+      dateApproved: "2026-11-09",
+      year: 2026,
+      author: "Council Member",
+      status: "Approved",
+      summary: "",
+      termId: "current-term",
+    }),
+  );
+  documents.push(
+    {
+      ...documents[0],
+      id: "past",
+      title: "Historical budget",
+      dateApproved: "2019-11-09",
+      year: 2019,
+      termId: "past-term",
+    },
+    {
+      ...documents[0],
+      id: "unassigned",
+      title: "Historical budget",
+      dateApproved: "2001-11-09",
+      year: 2001,
+      termId: undefined,
+    },
+    {
+      ...documents[0],
+      id: "executive",
+      title: "Historical budget",
+      year: 1998,
+      contentScope: "executive",
+    },
+  );
+  const result = readMockResolutionArchive(
+    { term: "all", page: "2" },
+    documents,
+  );
+  expect(result).toMatchObject({
+    total: 32,
+    page: 2,
+    years: [2026, 2019, 2001],
+  });
+  expect(result.documents.map((d) => d.id)).toEqual([
+    ...documents.slice(25, 30).map((d) => d.id),
+    "past",
+    "unassigned",
+  ]);
+  expect(
+    readMockResolutionArchive(
+      { term: "all", q: "Historical budget", year: "2001" },
+      documents,
+    ).documents.map((d) => d.id),
+  ).toEqual(["unassigned"]);
+  expect(
+    readMockResolutionArchive({ term: "current-term" }, documents).total,
+  ).toBe(30);
+  expect(
+    readMockResolutionArchive({ term: "unassigned" }, documents).total,
+  ).toBe(1);
 });
 
 test("second coauthor names participate in public search and slim DTOs", async () => {

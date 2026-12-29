@@ -55,10 +55,16 @@ test("homepage and responsive navigation", async ({ page }, testInfo) => {
 
 test("ordinances search, year filter, empty state, reset and record detail", async ({
   page,
-}) => {
+}, info) => {
   // Mock records have no term assignment; use the historical browsing option.
   await page.goto("/legislative/ordinances?term=unassigned");
   await expect(page.locator(".legislative-table tbody tr")).toHaveCount(4);
+  await page
+    .getByRole("combobox", { name: "Legislative Term", exact: true })
+    .selectOption("all");
+  await expect(page).toHaveURL((url) => url.searchParams.get("term") === "all");
+  await expect(page.locator(".legislative-table tbody tr")).toHaveCount(4);
+  await page.screenshot({ path: info.outputPath("ordinances-all-terms.png") });
   await page
     .getByRole("combobox", { name: "Filter by year" })
     .selectOption("2025");
