@@ -24,6 +24,7 @@ async function login(page: Page, username: string) {
   await expect(page).toHaveURL(
     username === "superadmin" ? /\/superadmin$/ : /\/admin$/,
   );
+  await expect(page.locator("#admin-navigation")).toBeAttached();
 }
 
 async function noOverflow(page: Page) {

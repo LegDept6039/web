@@ -91,7 +91,7 @@ test("Legislative relationships and all five document types use the existing CMS
       .getByLabel("Name", { exact: true })
       .fill(`Member ${n} ${suffix}`);
     await page
-      .getByLabel("Description", { exact: true })
+      .getByLabel("Description (optional)", { exact: true })
       .fill("Serving the municipality.");
     await save(page, "officials", true);
   }

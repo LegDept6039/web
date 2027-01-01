@@ -225,19 +225,24 @@ test("Transparency and Superadmin tables share bounded, responsive page controls
     ["/admin/transparency/modules", 31, 25],
     ["/superadmin/master-committees", 31, 25],
     ["/superadmin/legislative-terms", 31, 25],
-    ["/superadmin/users", 46, 25],
+    ["/superadmin/users", 58, 25],
     ["/superadmin/departments", 38, 25],
     ["/superadmin/audit", 55, 50],
   ] as const) {
     await page.goto(path);
     await expectRange(pager(page), 1, pageSize, total);
     await expect(rows(page)).toHaveCount(pageSize);
-    await pager(page)
-      .getByRole("link", { name: "Page 2", exact: true })
-      .click();
-    await expectRange(pager(page), pageSize + 1, total, total);
-    await expect(rows(page)).toHaveCount(total - pageSize);
-    await fits(pager(page));
+    const lastPage = Math.ceil(total / pageSize);
+    for (let pageNumber = 2; pageNumber <= lastPage; pageNumber++) {
+      await pager(page)
+        .getByRole("link", { name: `Page ${pageNumber}`, exact: true })
+        .click();
+      const first = (pageNumber - 1) * pageSize + 1;
+      const last = Math.min(pageNumber * pageSize, total);
+      await expectRange(pager(page), first, last, total);
+      await expect(rows(page)).toHaveCount(last - first + 1);
+      await fits(pager(page));
+    }
     await expect(
       pager(page).getByText("Next", { exact: true }),
     ).toHaveAttribute("aria-disabled", "true");
@@ -246,6 +251,8 @@ test("Transparency and Superadmin tables share bounded, responsive page controls
         path: info.outputPath("transparency-pagination.png"),
       });
     await page.goto(`${path}?page=9999`);
-    await expectRange(pager(page), pageSize + 1, total, total);
+    const lastPageStart = (lastPage - 1) * pageSize + 1;
+    await expectRange(pager(page), lastPageStart, total, total);
+    await expect(rows(page)).toHaveCount(total - lastPageStart + 1);
   }
 });

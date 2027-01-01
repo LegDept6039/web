@@ -64,11 +64,17 @@ test("Legislative sidebar is one entry and its dashboard contains the modules", 
     exact: true,
   });
   await expect(
-    nav.getByRole("link", { name: "Legislative Access", exact: true }),
-  ).toBeVisible();
+    nav.getByRole("button", { name: "Legislative Access", exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    nav.getByRole("button", { name: "Legislative Access", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
   await expect(
     nav.getByRole("link", { name: "Ordinances", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
+  await expect(
+    nav.getByRole("link", { name: "Ordinances", exact: true }),
+  ).toHaveAttribute("href", `/admin/content/ordinances?office=${legislative}`);
   await expect(
     page
       .locator("main")

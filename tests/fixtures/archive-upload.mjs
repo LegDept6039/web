@@ -76,6 +76,23 @@ if (process.env.PORTAL_ARCHIVE_UPLOAD_TEST_FIXTURE === "1") {
       snapshot();
     }
     const method = init.method || "GET";
+    // The public resolution page checks availability on the server before
+    // embedding an archive PDF. Browser context.route mocks do not intercept
+    // this HEAD request; expose only the writer fixture's active file bytes.
+    if (
+      url.origin === "https://reader.example.test" &&
+      ["GET", "HEAD"].includes(method)
+    ) {
+      const path = decodeURIComponent(url.pathname.slice(1));
+      const bytes = files.get(path);
+      return new Response(method === "HEAD" ? null : (bytes ?? null), {
+        status: bytes ? 200 : 404,
+        headers: {
+          "Content-Type": bytes ? "application/pdf" : "text/html",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
     if (url.origin === "https://writer.example.test") {
       if (
         new Headers(init.headers).get("Authorization") !==

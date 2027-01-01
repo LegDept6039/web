@@ -171,7 +171,7 @@ test("dynamic modules, partial quarters, annual years, replacement, filters and 
   });
   await page.goto("/admin/transparency?q=" + encodeURIComponent(title));
   await expect(
-    page.getByRole("link", { name: title, exact: true }),
+    page.getByRole("cell", { name: title, exact: true }),
   ).toHaveCount(2);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -183,7 +183,7 @@ test("dynamic modules, partial quarters, annual years, replacement, filters and 
   for (let i = 0; i < 2; i++) {
     const row = page
       .getByRole("row")
-      .filter({ has: page.getByRole("link", { name: title, exact: true }) })
+      .filter({ has: page.getByRole("cell", { name: title, exact: true }) })
       .first();
     await row.locator("summary").click();
     await row.getByLabel("Confirm deletion").check();

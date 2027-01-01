@@ -284,7 +284,7 @@ for (const collection of ["news", "programs"] as const) {
     await page
       .getByRole("button", { name: "Save record", exact: true })
       .click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("status").filter({ hasText: "Record saved successfully." })).toHaveText(
       "Record saved successfully.",
     );
     const row = page.getByRole("row").filter({ hasText: title });
@@ -309,7 +309,7 @@ for (const collection of ["news", "programs"] as const) {
     await page
       .getByRole("button", { name: "Save record", exact: true })
       .click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("status").filter({ hasText: "Record saved successfully." })).toHaveText(
       "Record saved successfully.",
     );
     await page.goto(edit!);
@@ -322,7 +322,7 @@ for (const collection of ["news", "programs"] as const) {
     await page
       .getByRole("button", { name: "Save record", exact: true })
       .click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("status").filter({ hasText: "Record saved successfully." })).toHaveText(
       "Record saved successfully.",
     );
     await page.goto(`/${collection}/${slug}`);

@@ -41,7 +41,10 @@ for (const kind of ["ordinance", "resolution"] as const) {
     await page.getByLabel("Document Number", { exact: true }).fill(`MM-${info.project.name}`);
     await page.getByLabel("Year", { exact: true }).fill("2026");
     await page.getByLabel("Category", { exact: true }).selectOption("motion-committee");
-    await expect(page.getByRole("status", { name: "Session", exact: true })).toHaveText("Motion Session");
+    const session = page.getByRole("combobox", { name: "Session", exact: true });
+    await expect(session).toHaveValue("");
+    await session.selectOption("motion-session");
+    await expect(session).toHaveValue("motion-session");
     await page.getByLabel("Body", { exact: true }).fill(`Complete ${kind} body adopted through Mass motion.`);
 
     const author = page.getByLabel("Author", { exact: true });
@@ -117,7 +120,7 @@ test("Mass motion CSV imports preserve collective approval and reject conflictin
     const file = dialog.getByLabel("CSV File", { exact: true });
     const record = { title, number: `CSV-MM-${info.project.name}`, date: "2026-11-18",
       description: "CSV document adopted through collective approval.", approval_mode: "mass_motion",
-      committee_id: "motion-committee" };
+      committee_id: "motion-committee", session_id: "motion-session" };
     await file.setInputFiles({ name: "conflicting.csv", mimeType: "text/csv",
       buffer: Buffer.from(serializeDocumentCsv([{ ...record, title: rejectedTitle, author_id: "motion-member-1" }])) });
     await dialog.getByRole("button", { name: "Import Records", exact: true }).click();

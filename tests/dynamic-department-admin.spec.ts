@@ -6,6 +6,7 @@ async function login(page: Page, username: string) {
   await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/(superadmin|admin)$/);
+  await expect(page.locator("#admin-navigation")).toBeAttached();
 }
 test("new department becomes public, assignable and manageable without adding source code", async ({
   page,
@@ -145,12 +146,14 @@ test("new department becomes public, assignable and manageable without adding so
   expect(forgedCreation.headers()["x-action-redirect"]).toContain("/admin");
   await page.goto("/superadmin/departments");
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator("#admin-navigation")).toBeAttached();
   await page.goto("/admin/content/departments/new");
   await expect(page.getByText("PAGE NOT FOUND", { exact: true })).toBeVisible();
   await page.goto(`/admin/content?office=${id}`);
   await expect(page.locator("main .staff-grid h2")).toHaveText([
     "Contacts",
     "News",
+    "Services",
     "Department Page",
     "Programs",
   ]);

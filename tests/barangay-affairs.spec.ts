@@ -113,10 +113,19 @@ test("assigned editors save bounded body indentation and public news follows bar
   await expect(body).toHaveText(
     `Indented barangay information ${info.project.name}.`,
   );
+  await body.scrollIntoViewIfNeeded();
+  await expect(body).toBeVisible();
   expect(
-    await body.evaluate((el) =>
-      parseFloat(getComputedStyle(el).marginInlineStart),
-    ),
+    await body.evaluate((el) => {
+      const parent = el.parentElement!;
+      const style = getComputedStyle(parent);
+      return (
+        el.getBoundingClientRect().left -
+        parent.getBoundingClientRect().left -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.borderLeftWidth)
+      );
+    }),
   ).toBeGreaterThan(0);
   const news = page.getByRole("region", { name: "Barangay news", exact: true });
   await expect(
@@ -170,9 +179,9 @@ test("Barangay Affairs news requires a linked barangay and appears only on that 
   await page.locator('input[name="published"]').check();
   await page.locator('input[name="sort_order"]').fill("1");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page
     .getByRole("row")
     .filter({ hasText: title })

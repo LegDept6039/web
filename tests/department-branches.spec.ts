@@ -68,7 +68,7 @@ test("Superadmin creates a published branch with its own uploaded picture and pe
   const href = await row.getByRole("link", { name: "Edit branch", exact: true }).getAttribute("href");
   await page.goto(href!);
   await expect(page.locator('select[name="parent_department_id"]')).toHaveValue(treasury);
-  await expect(page.getByRole("img", { name: "Department / Branch Image preview", exact: true })).toHaveAttribute("src", /storage\/v1\/object\/public\/municipal-media\/departments/);
+  await expect(page.getByRole("img", { name: "Branch Image preview", exact: true })).toHaveAttribute("src", /storage\/v1\/object\/public\/municipal-media\/departments/);
   await page.locator('select[name="parent_department_id"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("branch-parent-editor.png") });
   await page.goto(`/departments/${slug}`);

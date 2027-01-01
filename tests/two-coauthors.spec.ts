@@ -85,6 +85,9 @@ for (const kind of ["ordinance", "resolution"] as const) {
     await page
       .getByLabel("Category", { exact: true })
       .selectOption("motion-committee");
+    await page
+      .getByRole("combobox", { name: "Session", exact: true })
+      .selectOption("motion-session");
     await save(page, collection);
 
     const record = await exportedRecord(page, kind, title);

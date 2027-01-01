@@ -18,9 +18,9 @@ async function save(page: Page) {
   await expect(page.locator('input[name="published"]')).toHaveCount(0);
   await expect(page.getByLabel("Sort order", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Record saved successfully",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully" }),
+  ).toContainText("Record saved successfully");
   await expect(page.locator("main .admin-table").first()).toBeVisible();
 }
 test("Superadmin catalog flows into each term and historical names survive catalog edits", async ({
@@ -81,9 +81,9 @@ test("Superadmin catalog flows into each term and historical names survive catal
     }
   });
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Record saved successfully",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully" }),
+  ).toContainText("Record saved successfully");
   await expect(row).toContainText("Published");
   await expect(row).toContainText("Current Member A");
   await expect(row).toContainText("Current Member B");
