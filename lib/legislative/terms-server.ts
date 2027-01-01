@@ -1,18 +1,17 @@
 import "server-only";
+import { cache } from "react";
 import { connection } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readContentConfig } from "@/lib/content/config";
 import { type LegislativeTerm, selectedTerm } from "./terms";
-export async function getTerms(
-  client?: SupabaseClient,
-): Promise<LegislativeTerm[]> {
+async function loadTerms(client?: SupabaseClient): Promise<LegislativeTerm[]> {
   await connection();
   const result: LegislativeTerm[] = [];
   if (client) {
     for (let offset = 0; ; offset += 500) {
       const { data, error } = await client
         .from("legislative_terms")
-        .select("*")
+        .select("id,name,start_date,end_date,updated_at")
         .order("start_date", { ascending: false })
         .range(offset, offset + 499);
       if (error)
@@ -41,6 +40,11 @@ export async function getTerms(
     if (rows.length < 500) return result;
   }
 }
+const publicTermsForRequest = cache(() => loadTerms());
+/** Authenticated/action reads stay fresh; only public render reads deduplicate. */
+export function getTerms(client?: SupabaseClient) {
+  return client ? loadTerms(client) : publicTermsForRequest();
+}
 export async function publicTerm(
   requested?: string,
   { allowAll = false }: { allowAll?: boolean } = {},
@@ -49,6 +53,8 @@ export async function publicTerm(
   return {
     terms,
     selected:
-      allowAll && requested === "all" ? "all" : selectedTerm(terms, requested),
+      allowAll && (!requested || requested === "all")
+        ? "all"
+        : selectedTerm(terms, requested),
   };
 }

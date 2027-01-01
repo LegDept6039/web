@@ -41,6 +41,7 @@ function moduleExports<T>(
 }
 
 function harness(sessionReadError = false, pageSize = Infinity) {
+  const reads: string[] = [];
   const termRecords = [
     {
       id: "ancient",
@@ -93,6 +94,7 @@ function harness(sessionReadError = false, pageSize = Infinity) {
       let start = 0,
         end = Infinity;
       const result = () => {
+        reads.push(table);
         const matches = (records[table] || []).filter((row) =>
           filters.every((filter) => filter(row)),
         );
@@ -142,7 +144,12 @@ function harness(sessionReadError = false, pageSize = Infinity) {
   const shared = {
     "server-only": {},
     "./terms": terms,
-    "./terms-server": { getTerms: async () => termRecords },
+    "./terms-server": {
+      getTerms: async () => {
+        reads.push("legislative_terms");
+        return termRecords;
+      },
+    },
   };
   const assignment = moduleExports<typeof Assignment>(
     "lib/legislative/term-assignment.ts",
@@ -164,6 +171,7 @@ function harness(sessionReadError = false, pageSize = Infinity) {
   return {
     transfer,
     records,
+    reads,
     context: {
       client,
       offices: [
@@ -445,4 +453,59 @@ test("CSV session notices finish when session results use short pages", async ()
   ).toEqual([
     "Record 1: 2 sessions already exist on August 9, 2025: modern-regular; modern-special. No session link was added.",
   ]);
+});
+
+test("100 distinct CSV authors are batched with cap-safe reads and per-record term validation", async () => {
+  const { transfer, context, records, reads } = harness(false, 7);
+  records.officials = Array.from({ length: 100 }, (_, i) => ({
+    id: `author-${i}`,
+    office_id: "office",
+    content_scope: "legislative",
+    term_id: "current",
+    legislative_role: "SANGGUNIANG_BAYAN",
+  }));
+  const sourceRows = records.officials.map((official, i) => ({
+    ...source("2025-08-08", "modern-one", String(i + 1)),
+    author_id: String(official.id),
+    approval_mode: "authored",
+  }));
+  const rows = await transfer.prepareDocumentImport(
+    context,
+    "office",
+    "ordinance",
+    sourceRows,
+  );
+  expect(rows).toHaveLength(100);
+  expect(reads.filter((table) => table === "legislative_terms")).toHaveLength(
+    1,
+  );
+  expect(reads.filter((table) => table === "officials")).toHaveLength(15);
+  expect(reads.filter((table) => table === "committees")).toHaveLength(1);
+  expect(reads.filter((table) => table === "sessions")).toHaveLength(1);
+  records.officials[99].term_id = "past";
+  expect(
+    await importErrors(
+      transfer.prepareDocumentImport(
+        context,
+        "office",
+        "ordinance",
+        sourceRows,
+      ),
+    ),
+  ).toContain(
+    "Record 100: Choose related records from this Legislative office and term.",
+  );
+  records.officials[99].term_id = "current";
+  records.sessions.find((session) => session.id === "modern-one")!.date =
+    "2025-08-09";
+  expect(
+    await importErrors(
+      transfer.prepareDocumentImport(
+        context,
+        "office",
+        "ordinance",
+        sourceRows,
+      ),
+    ),
+  ).toContain("Record 100: Session must match the document date");
 });

@@ -19,15 +19,21 @@ export default async function Page({
   const params = await searchParams;
   const value = (key: string) =>
     typeof params[key] === "string" ? params[key] : undefined;
-  const { terms, selected } = await publicTerm(value("term"), {
-    allowAll: true,
-  });
-  const result = await getResolutionArchive({
-    term: selected,
+  const requestedTerm = value("term");
+  const archiveInput = {
     year: value("year"),
     q: value("q"),
     page: value("page"),
-  });
+  };
+  const [{ terms, selected }, initial] = await Promise.all([
+    publicTerm(requestedTerm, { allowAll: true }),
+    !requestedTerm || requestedTerm === "all"
+      ? getResolutionArchive({ ...archiveInput, term: "all" })
+      : undefined,
+  ]);
+  const result =
+    initial ??
+    (await getResolutionArchive({ ...archiveInput, term: selected }));
   return (
     <>
       <PageHero

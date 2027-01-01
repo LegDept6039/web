@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { staffSession } from "./staff-session";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
@@ -56,18 +57,30 @@ export async function authenticatedStaffState(writable = false) {
   }
 }
 
-export async function currentStaff(writable = false, redirectReset = false) {
+async function loadCurrentStaff(writable: boolean) {
   const state = await authenticatedStaffState(writable);
-  if (!state) return null;
+  if (!state) return { staff: null, resetRequired: false };
   const { client, user, passwordStatus } = state;
   if (passwordStatus.required) {
-    if (redirectReset) redirect("/change-password");
-    return null;
+    return { staff: null, resetRequired: true };
   }
-  if (!passwordStatus.ready || !(await staffSession(client))) return null;
+  if (!passwordStatus.ready || !(await staffSession(client)))
+    return { staff: null, resetRequired: false };
   const resolved = await resolveStaff(client, user.id);
-  if (!resolved.ok) return null;
-  return { client, user, profile: resolved.profile };
+  if (!resolved.ok) return { staff: null, resetRequired: false };
+  return {
+    staff: { client, user, profile: resolved.profile },
+    resetRequired: false,
+  };
+}
+
+// Share verified identity only within this server render. Actions still perform
+// fresh checks and may write refreshed cookies; nothing survives a request.
+const renderStaff = cache(() => loadCurrentStaff(false));
+export async function currentStaff(writable = false, redirectReset = false) {
+  const result = await (writable ? loadCurrentStaff(true) : renderStaff());
+  if (result.resetRequired && redirectReset) redirect("/change-password");
+  return result.staff;
 }
 
 export async function requireStaff(superadmin = false, writable = false) {

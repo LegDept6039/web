@@ -141,13 +141,66 @@ test("news department, keyword, article and site search", async ({ page }) => {
   await expect(page).toHaveURL(/\/services\/business-permits$/);
 });
 
+test("global search debounces server navigation, keeps URL searches and never loads attachments", async ({
+  page,
+}) => {
+  const searches: string[] = [];
+  const attachments: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname === "/search" &&
+      url.searchParams.has("q") &&
+      request.headers()["rsc"] === "1"
+    )
+      searches.push(url.searchParams.get("q")!);
+    if (/\.pdf(?:$|\?)/i.test(request.url())) attachments.push(request.url());
+  });
+  await page.goto("/search");
+  const search = page.getByRole("textbox", {
+    name: "Search the municipal website",
+  });
+  await expect(
+    page.getByText("Enter a keyword to search the municipal portal."),
+  ).toBeVisible();
+  await expect(page.locator(".document-card")).toHaveCount(0);
+  await search.pressSequentially("water", { delay: 40 });
+  await expect(page).toHaveURL(/\/search\?q=water$/);
+  await expect(page.locator(".document-card")).toHaveCount(1);
+  await expect(page.locator(".document-card")).toContainText(
+    "Ordinance No. 01-2026:",
+  );
+  expect(searches).toEqual(["water"]);
+  expect(attachments).toEqual([]);
+
+  // This phrase crosses the title/category/description boundary, just as the
+  // original client-side includes search did. Direct URLs must stay shareable.
+  await page.goto(
+    `/search?${new URLSearchParams({ q: "standards Ordinance A sample", page: "999" })}`,
+  );
+  await expect(search).toHaveValue("standards Ordinance A sample");
+  await expect(page.locator(".document-card")).toHaveCount(1);
+  await expect(
+    page.getByText("1 results found", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".document-card")).toContainText(
+    "Establishing community water safety standards",
+  );
+  await search.clear();
+  await expect(page).toHaveURL(/\/search$/);
+  await expect(
+    page.getByText("Enter a keyword to search the municipal portal."),
+  ).toBeVisible();
+  await expect(page.locator(".document-card")).toHaveCount(0);
+  expect(attachments).toEqual([]);
+});
+
 test("session agenda, empty disclosure category, and unknown route", async ({
   page,
 }) => {
-  await page.goto("/legislative/sessions");
-  const agenda = page.locator("details").first();
-  await agenda.locator("summary").click();
-  await expect(agenda.getByText("Call to order and roll call")).toBeVisible();
+  await page.goto("/legislative/sessions?term=unassigned");
+  await page.locator(".session-card").first().getByRole("link", { name: /^View session/ }).click();
+  await expect(page.getByText("Call to order and roll call", { exact: true })).toBeVisible();
   await page.goto("/transparency/full-disclosure");
   await expect(
     page.getByRole("heading", { name: "Documents awaiting publication" }),

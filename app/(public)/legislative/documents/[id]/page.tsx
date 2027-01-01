@@ -11,7 +11,7 @@ export default async function Page({
 }) {
   const { id } = await params;
   const d = (
-    await getCollection("documents", { id, content_scope: "legislative" })
+    await getCollection("documents", { id, content_scope: "legislative" }, 1)
   )[0];
   if (!d) notFound();
   const year = archiveDateYear(d.date);

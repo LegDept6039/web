@@ -17,12 +17,18 @@ export default async function Page({
 }) {
   const { type, term } = await searchParams;
   const { terms, selected } = await publicTerm(term, { allowAll: true });
-  const records = await getCollection("documents", {
-    content_scope: "legislative",
-    ...(type && ["agenda", "minutes", "executive-order"].includes(type)
-      ? { document_type: type }
-      : {}),
-  });
+  const records =
+    selected === "none"
+      ? []
+      : await getCollection("documents", {
+          content_scope: "legislative",
+          ...(selected === "all"
+            ? {}
+            : { term_id: selected === "unassigned" ? null : selected }),
+          ...(type && ["agenda", "minutes", "executive-order"].includes(type)
+            ? { document_type: type }
+            : {}),
+        });
   return (
     <>
       <PageHero
@@ -60,6 +66,7 @@ export default async function Page({
                 .map((d) => (
                   <Link
                     className="info-card"
+                    prefetch={false}
                     key={d.id}
                     href={`/legislative/documents/${d.id}`}
                   >

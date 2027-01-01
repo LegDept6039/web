@@ -798,6 +798,10 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
       ).toString("base64url"),
       "test-signature",
     ].join(".");
+  if (process.env.PORTAL_PERFORMANCE_TEST_FIXTURE === "1") {
+    const { populatePerformanceCorpus } = await import("../../scripts/performance/audit-corpus.mjs");
+    populatePerformanceCorpus(collections, officeIds, now);
+  }
   const response = (data, status = 200, headers = {}) =>
     new Response(JSON.stringify(data), {
       status,
@@ -1269,6 +1273,16 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
         if (["GET", "HEAD"].includes(method) && url.searchParams.get("select")?.includes("barangay:barangays"))
           rows = rows.map((row) => ({...row, barangay: collections.barangays.find((barangay) => barangay.id === row.barangay_id) || null}));
       }
+      if (table === "legislative_archive_years") {
+        const years = new Map();
+        for (const [collection, documents] of [["ordinances", ordinances], ["resolutions", resolutions]])
+          for (const document of documents)
+            if (document.published && document.content_scope === "legislative") {
+              const row = { collection, term_id: document.term_id ?? null, year: document.year, published: true };
+              years.set(`${collection}:${row.term_id}:${row.year}`, row);
+            }
+        rows = [...years.values()];
+      }
       if (table === "legislative_documents")
         rows = [
           ...ordinances.map((r) => ({
@@ -1327,6 +1341,53 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
               },
             };
           });
+      if (table === "ordinance_directory" && ["GET", "HEAD"].includes(method)) {
+        rows = ordinances.filter((row) => row.published && row.content_scope === "legislative").map((row) => {
+          const author = row.author_id ? officials.find((person) => person.id === row.author_id && person.published)?.name || "" : row.author;
+          const first = row.co_author_id ? officials.find((person) => person.id === row.co_author_id && person.published)?.name || "" : row.author_id ? "" : row.co_author || "";
+          const second = row.co_author_2_id ? officials.find((person) => person.id === row.co_author_2_id && person.published)?.name || "" : "";
+          const names = [...new Set([first, second].filter((name) => name.trim()).map((name) => name.trim()))];
+          const number = row.number.trim().endsWith(`-${row.year}`) ? row.number.trim() : `${row.number.trim()}-${row.year}`;
+          return { ...row, search_text: `${number} ${row.title} ${row.approval_mode === "mass_motion" ? "Mass motion" : `${author} ${names.join(" ")}`}` };
+        });
+      }
+      if (table === "portal_search_records" && ["GET", "HEAD"].includes(method)) {
+        const displayNumber = (row) => {
+          const number = row.number.trim();
+          return number.endsWith(`-${row.year}`) ? number : `${number}-${row.year}`;
+        };
+        const publicServices = collections.services.filter((row) => row.published &&
+          (row.office_id == null || departments.some((department) =>
+            department.id === row.office_id && department.active && department.published && department.archived_at == null)));
+        rows = [
+          ...news.filter((row) => row.published && (!barangayAffairsFixture || !row.barangay_id ||
+            collections.barangays.some((barangay) => barangay.id === row.barangay_id && barangay.published)))
+            .map((row) => ({ id: row.slug, title: row.title, category: "News", href: `/news/${row.slug}`,
+              description: row.excerpt, source_group: 1, source_date: "", sort_order: row.sort_order, source_key: row.id })),
+          ...[ordinances, resolutions].flatMap((documents, index) => documents.filter((row) => row.published).map((row) => ({
+            id: `${index ? "res" : "ord"}-${row.id}`,
+            title: `${index ? "Resolution" : "Ordinance"} No. ${displayNumber(row)}: ${row.title}`,
+            category: index ? "Resolution" : "Ordinance", href: `/legislative/${index ? "resolutions" : "ordinances"}/${row.id}`,
+            description: row.summary, source_group: index + 2, source_date: row.date_approved, sort_order: 0, source_key: row.id,
+          }))),
+          ...publicServices.map((row) => ({ id: row.id, title: row.name, category: "Municipal service", href: `/services/${row.id}`,
+            description: row.description, source_group: 4, source_date: "", sort_order: row.sort_order, source_key: row.id })),
+        ];
+        const match = url.searchParams.get("search_text");
+        if (match?.startsWith("imatch.")) {
+          const pattern = new RegExp(match.slice(7), "i");
+          rows = rows.filter((row) => pattern.test(`${row.title} ${row.category} ${row.description}`));
+        }
+        rows.sort((a, b) => a.source_group - b.source_group ||
+          b.source_date.localeCompare(a.source_date) || a.sort_order - b.sort_order ||
+          String(a.source_key).localeCompare(String(b.source_key)));
+        const count = rows.length;
+        const offset = Number(url.searchParams.get("offset") || 0);
+        const limit = Number(url.searchParams.get("limit") || 25);
+        const fields = (url.searchParams.get("select") || "id,title,category,href,description").split(",");
+        rows = rows.slice(offset, offset + limit).map((row) => Object.fromEntries(fields.map((field) => [field, row[field]])));
+        return response(rows, 200, { "content-range": `${offset}-${Math.max(offset, offset + rows.length - 1)}/${count}` });
+      }
       if (!serviceRole && actor?.role !== "superadmin") {
         const assigned = access
           .filter((a) => a.user_id === actor?.user_id)
@@ -1351,6 +1412,8 @@ if (process.env.PORTAL_AUTH_TEST_FIXTURE === "1") {
           ),
         );
       for (const [key, val] of url.searchParams) {
+        if (val.startsWith("imatch."))
+          rows = rows.filter((r) => new RegExp(val.slice(7), "i").test(String(r[key] || "")));
         if (val.startsWith("ilike."))
           rows = rows.filter((r) =>
             String(r[key] || "")

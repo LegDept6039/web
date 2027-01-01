@@ -13,10 +13,11 @@ export default async function Page({
   searchParams: Promise<{ term?: string }>;
 }) {
   const { terms, selected } = await publicTerm((await searchParams).term);
-  const [committees, officials] = await Promise.all([
-    getCommittees(),
-    getOfficials(),
-  ]);
+  const filters = { term_id: selected === "unassigned" ? null : selected };
+  const [committees, officials] =
+    selected === "none"
+      ? [[], []]
+      : await Promise.all([getCommittees(filters), getOfficials(filters)]);
   const names = new Map(
     officials.map((official) => [official.id, official.name]),
   );

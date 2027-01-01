@@ -36,6 +36,8 @@ function fixture(rows: Record<string, unknown>[], cap = 500) {
   const calls: { url: URL; init: RequestInit }[] = [];
   const request: ContentFetch = async (url, init) => {
     const parsed = new URL(url);
+    if (parsed.pathname.endsWith("/legislative_archive_years"))
+      return Response.json({ code: "PGRST205" }, { status: 404 });
     calls.push({ url: parsed, init });
     const params = parsed.searchParams;
     let matching = rows.filter(

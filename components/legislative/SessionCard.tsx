@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { CalendarDays, ArrowUpRight } from "lucide-react";
-import type { Session } from "@/types";
+import type { SessionSummary } from "@/lib/legislative/session-directory";
 import { formatDate } from "@/lib/utils";
 import styles from "./SessionDetail.module.css";
-export function SessionCard({ session }: { session: Session }) {
+export function SessionCard({ session }: { session: SessionSummary }) {
   const href = `/legislative/sessions/${encodeURIComponent(session.id)}`;
   return (
     <article className="session-card">

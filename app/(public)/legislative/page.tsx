@@ -18,10 +18,11 @@ export default async function Page({
   searchParams: Promise<{ term?: string }>;
 }) {
   const { selected } = await publicTerm((await searchParams).term);
-  const [officials, sessions] = await Promise.all([
-    getOfficials(),
-    getSessions(),
-  ]);
+  const filters = { term_id: selected === "unassigned" ? null : selected };
+  const [officials, sessions] =
+    selected === "none"
+      ? [[], []]
+      : await Promise.all([getOfficials(filters), getSessions(filters, 2)]);
   return (
     <>
       <PageHero

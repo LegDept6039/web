@@ -1,8 +1,13 @@
 import type { SupabaseConfig } from "@/lib/content/config";
 import { decodeRecord } from "@/lib/content/schema";
-import type { ContentFetch } from "@/lib/content/supabase";
+import {
+  readSupabaseCollection,
+  type ContentFetch,
+} from "@/lib/content/supabase";
 import type { LegislativeDocument } from "@/types";
 import { inTerm } from "./terms";
+import { documentNumberForDisplay } from "./document-number";
+import { documentCoauthorNames } from "./document-authorship";
 
 export type ResolutionListItem = Pick<
   LegislativeDocument,
@@ -33,6 +38,7 @@ export interface ResolutionArchiveResult {
   year: string;
 }
 export const RESOLUTION_PAGE_SIZE = 25;
+export type ArchiveCollection = "ordinances" | "resolutions";
 const ARCHIVE_PATH = "/legislative/resolutions";
 const validId = (value: string) =>
   /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$/.test(value);
@@ -139,6 +145,7 @@ function pageParams(
   state: ReturnType<typeof normalizeResolutionArchive>,
   offset: number,
   limit: number,
+  collection: ArchiveCollection,
 ) {
   const params = scopeParams(state.term);
   let select =
@@ -146,6 +153,17 @@ function pageParams(
   if (state.year !== "all") params.set("year", `eq.${state.year}`);
   if (state.query) {
     const { regex, quoted: pattern } = literalSearch(state.query);
+    if (collection === "ordinances") {
+      params.set(
+        "select",
+        "id,number,title,date_approved,year,author,co_author,status,approval_mode,author_id,co_author_id,co_author_2_id,author_record,co_author_record,co_author_2_record",
+      );
+      params.set("search_text", `imatch.${regex}`);
+      params.set("order", "date_approved.desc,id.asc");
+      params.set("limit", String(limit));
+      params.set("offset", String(offset));
+      return params;
+    }
     select +=
       ",author_match:officials!author_id(),coauthor_match:officials!co_author_id(),coauthor2_match:officials!co_author_2_id()";
     // An isolated column filter does not use OR's quoted-value grammar.
@@ -172,21 +190,36 @@ async function requestRows(
   config: SupabaseConfig,
   request: ContentFetch,
   params: URLSearchParams,
+  collection: ArchiveCollection = "resolutions",
 ) {
   let response: Response;
   try {
-    response = await request(`${config.url}/rest/v1/resolutions?${params}`, {
-      headers: {
-        apikey: config.key,
-        Accept: "application/json",
-        Prefer: "count=exact",
+    response = await request(
+      `${config.url}/rest/v1/${collection === "ordinances" && params.has("search_text") ? "ordinance_directory" : collection}?${params}`,
+      {
+        headers: {
+          apikey: config.key,
+          Accept: "application/json",
+          Prefer: "count=exact",
+        },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
       },
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-    });
+    );
   } catch {
     throw new Error("Could not reach the resolutions archive.");
+  }
+  if (
+    response.status === 404 &&
+    collection === "ordinances" &&
+    params.has("search_text")
+  ) {
+    const error = (await response.json().catch(() => null)) as {
+      code?: string;
+    } | null;
+    if (!error?.code || ["PGRST205", "42P01"].includes(error.code))
+      throw new MissingOrdinanceDirectory();
   }
   if (!response.ok && response.status !== 416)
     throw new Error(`Could not load resolutions (HTTP ${response.status}).`);
@@ -203,10 +236,33 @@ async function requestRows(
   return { rows, total, outOfRange: false };
 }
 
+class MissingOrdinanceDirectory extends Error {}
+
+async function readArchivePage(
+  state: ReturnType<typeof normalizeResolutionArchive>,
+  config: SupabaseConfig,
+  request: ContentFetch,
+  collection: ArchiveCollection,
+) {
+  try {
+    return await readPage(state, config, request, collection);
+  } catch (error) {
+    if (!(error instanceof MissingOrdinanceDirectory)) throw error;
+    // Compatibility only while migration 049 is pending. Preserve the former
+    // complete, concatenated live search; never silently drop matching rows.
+    return readMockResolutionArchive(
+      { ...state, q: state.query, page: String(state.page) },
+      await readSupabaseCollection("ordinances", config, request),
+      "ordinances",
+    );
+  }
+}
+
 async function readYears(
   term: string,
   config: SupabaseConfig,
   request: ContentFetch,
+  collection: ArchiveCollection,
 ) {
   const years = new Set<number>();
   let offset = 0;
@@ -216,7 +272,7 @@ async function readYears(
     params.set("order", "year.desc,id.asc");
     params.set("limit", "500");
     params.set("offset", String(offset));
-    const result = await requestRows(config, request, params);
+    const result = await requestRows(config, request, params, collection);
     for (const row of result.rows) {
       const year = (row as { year?: unknown }).year;
       if (typeof year !== "number" || !Number.isSafeInteger(year))
@@ -231,10 +287,78 @@ async function readYears(
   throw new Error("Too many resolution years to load.");
 }
 
+/** Migration 048 groups years before transport, under the reader's own RLS. */
+async function readArchiveYears(
+  term: string,
+  config: SupabaseConfig,
+  request: ContentFetch,
+  collection: ArchiveCollection,
+) {
+  const years = new Set<number>();
+  let offset = 0;
+  for (let page = 0; page < 200; page++) {
+    const params = new URLSearchParams({
+      select: "year",
+      collection: `eq.${collection}`,
+      order: "year.desc,term_id.asc",
+      limit: "500",
+      offset: String(offset),
+    });
+    if (term !== "all")
+      params.set("term_id", term === "unassigned" ? "is.null" : `eq.${term}`);
+    let response: Response;
+    try {
+      response = await request(
+        `${config.url}/rest/v1/legislative_archive_years?${params}`,
+        {
+          headers: {
+            apikey: config.key,
+            Accept: "application/json",
+            Prefer: "count=exact",
+          },
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(15000),
+        },
+      );
+    } catch {
+      throw new Error("Could not reach the archive years database.");
+    }
+    if (response.status === 404) {
+      // A staged app deployment still works before its additive migration.
+      const error = (await response.json().catch(() => null)) as {
+        code?: string;
+      } | null;
+      if (!error?.code || error.code === "PGRST205" || error.code === "42P01")
+        return readYears(term, config, request, collection);
+    }
+    if (!response.ok)
+      throw new Error(
+        `Could not load archive years (HTTP ${response.status}).`,
+      );
+    const rows: unknown = await response.json();
+    if (!Array.isArray(rows))
+      throw new Error("Invalid archive years response.");
+    for (const row of rows) {
+      const year = (row as { year?: unknown }).year;
+      if (typeof year !== "number" || !Number.isSafeInteger(year))
+        throw new Error("Invalid archive year.");
+      years.add(year);
+    }
+    offset += rows.length;
+    const total = response.headers.get("content-range")?.split("/")[1];
+    if (total && /^\d+$/.test(total) ? offset >= Number(total) : !rows.length)
+      return [...years].sort((a, b) => b - a);
+    if (!rows.length) throw new Error("Incomplete archive years response.");
+  }
+  throw new Error("Too many archive years to load.");
+}
+
 async function readPage(
   state: ReturnType<typeof normalizeResolutionArchive>,
   config: SupabaseConfig,
   request: ContentFetch,
+  collection: ArchiveCollection,
 ) {
   let page = state.page;
   let documents: ResolutionListItem[] = [];
@@ -247,7 +371,9 @@ async function readPage(
         state,
         offset + documents.length,
         RESOLUTION_PAGE_SIZE - documents.length,
+        collection,
       ),
+      collection,
     );
     const lastPage = Math.max(
       1,
@@ -263,7 +389,7 @@ async function readPage(
     documents.push(
       ...result.rows.map((row) =>
         listItem(
-          decodeRecord("resolutions", {
+          decodeRecord(collection, {
             summary: "",
             is_sample: false,
             ...(row as Record<string, unknown>),
@@ -290,6 +416,7 @@ export async function readResolutionArchive(
   input: ResolutionArchiveInput,
   config: SupabaseConfig,
   request: ContentFetch = fetch,
+  collection: ArchiveCollection = "resolutions",
 ): Promise<ResolutionArchiveResult> {
   const state = normalizeResolutionArchive(input);
   const empty = {
@@ -303,8 +430,8 @@ export async function readResolutionArchive(
   } satisfies ResolutionArchiveResult;
   if (state.term === "none") return empty;
   const [result, years] = await Promise.all([
-    readPage(state, config, request),
-    readYears(state.term, config, request),
+    readArchivePage(state, config, request, collection),
+    readArchiveYears(state.term, config, request, collection),
   ]);
   return {
     ...result,
@@ -318,6 +445,7 @@ export async function readResolutionArchive(
 export function readMockResolutionArchive(
   input: ResolutionArchiveInput,
   documents: LegislativeDocument[],
+  collection: ArchiveCollection = "resolutions",
 ): ResolutionArchiveResult {
   const state = normalizeResolutionArchive(input);
   const scoped =
@@ -331,13 +459,18 @@ export function readMockResolutionArchive(
     .filter(
       (d) =>
         (state.year === "all" || String(d.year) === state.year) &&
-        [
-          d.number,
-          d.title,
-          ...(d.approvalMode === "mass_motion"
-            ? ["Mass motion"]
-            : [d.author, d.coAuthor || "", d.coAuthor2 || ""]),
-        ].some((value) =>
+        (collection === "ordinances"
+          ? [
+              `${documentNumberForDisplay(d.number, d.year)} ${d.title} ${d.approvalMode === "mass_motion" ? "Mass motion" : `${d.author} ${documentCoauthorNames(d).join(" ")}`}`,
+            ]
+          : [
+              d.number,
+              d.title,
+              ...(d.approvalMode === "mass_motion"
+                ? ["Mass motion"]
+                : [d.author, d.coAuthor || "", d.coAuthor2 || ""]),
+            ]
+        ).some((value) =>
           value.toLowerCase().includes(state.query.toLowerCase()),
         ),
     )

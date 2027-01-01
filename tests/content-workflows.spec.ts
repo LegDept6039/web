@@ -40,9 +40,9 @@ test("program create, stable edit, slug update, public detail and draft exclusio
   await page.locator('form [name="published"]').check();
   await page.locator('input[name="sort_order"]').fill("1");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   const row = page
     .getByRole("row")
     .filter({ hasText: `Workflow program ${info.project.name}` });
@@ -62,9 +62,9 @@ test("program create, stable edit, slug update, public detail and draft exclusio
     .getByRole("textbox", { name: "Body", exact: true })
     .fill("Updated program details");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page.goto(edit!);
   await expect(page.locator('form [name="description"]')).toHaveValue(
     "Updated program details",
@@ -88,9 +88,9 @@ test("program create, stable edit, slug update, public detail and draft exclusio
   await page.goto(edit!);
   await page.locator('form [name="published"]').uncheck();
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page.goto(`/programs/${slug}-renamed`);
   await expect(page.getByText("PAGE NOT FOUND", { exact: true })).toBeVisible();
   await page.goto("/programs/missing-program");
@@ -167,9 +167,9 @@ test("news image create, edit by UUID after slug changes and immutable replaceme
   await page.locator('form [name="published"]').check();
   await page.locator('input[name="sort_order"]').fill("1");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   const row = page
     .getByRole("row")
     .filter({ hasText: `Image news ${info.project.name}` });
@@ -189,9 +189,9 @@ test("news image create, edit by UUID after slug changes and immutable replaceme
     buffer: png,
   });
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page.goto(edit!);
   await expect(
     page.getByRole("textbox", { name: "Content", exact: true }),
@@ -257,9 +257,9 @@ test("Legislative news creation receives its owning department for image uploads
     .locator('input[name="news_image"]')
     .setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page
     .getByRole("row")
     .filter({ hasText: slug })
@@ -301,9 +301,9 @@ test("publication status and department-page-and-head shortcut preserve editor a
     body: "Updated department body",
   });
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page.goto(`/admin/content/departments/edit/${office}`);
   await expect(page.locator('form [name="head_name"]')).toHaveValue(
     `Head ${info.project.name}`,

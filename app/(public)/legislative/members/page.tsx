@@ -16,10 +16,13 @@ export default async function Page({
 }: {
   searchParams: Promise<{ term?: string }>;
 }) {
-  const [{ terms, selected }, allOfficials] = await Promise.all([
-    publicTerm((await searchParams).term),
-    getOfficials(),
-  ]);
+  const { terms, selected } = await publicTerm((await searchParams).term);
+  const allOfficials =
+    selected === "none"
+      ? []
+      : await getOfficials({
+          term_id: selected === "unassigned" ? null : selected,
+        });
   const officials = allOfficials.filter(
     (o) => isLegislativeRole(o.legislativeRole) && inTerm(o, selected),
   );

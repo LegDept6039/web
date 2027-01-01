@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { getServices } from "@/lib/api";
+import { getService } from "@/lib/api";
 import { PageHero } from "@/components/shared/ui";
 import { ServiceBody } from "@/components/services/ServiceBody";
 import { ServiceFormDownload } from "@/components/services/ServiceFormDownload";
@@ -11,7 +11,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const s = (await getServices()).find((s) => s.id === id);
+  const s = await getService(id);
   return { title: s?.name ?? "Service not found", description: s?.description };
 }
 export default async function Page({
@@ -20,7 +20,7 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const s = (await getServices()).find((s) => s.id === id);
+  const s = await getService(id);
   if (!s) notFound();
   return (
     <>

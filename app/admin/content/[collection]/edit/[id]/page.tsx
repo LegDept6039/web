@@ -85,6 +85,7 @@ export default async function EditContent({
           context,
           data.office_id,
           collection === "committees",
+          collection,
         )
       : undefined;
   const barangayOptions =

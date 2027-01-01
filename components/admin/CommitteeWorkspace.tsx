@@ -40,7 +40,12 @@ export async function CommitteeWorkspace({
       allowed(context, o.id, "read"),
   );
   if (!owner) notFound();
-  const options = await legislativeOptions(context, owner.id, true);
+  const options = await legislativeOptions(
+    context,
+    owner.id,
+    true,
+    "committees",
+  );
   const terms = options.terms || [];
   const selected = selectedTerm(terms, term);
   const hasTerm = terms.some((t) => t.id === selected);
@@ -49,7 +54,10 @@ export async function CommitteeWorkspace({
     for (;;) {
       let query = context.client
         .from("committees")
-        .select("*", { count: "exact" })
+        .select(
+          "id,name,master_id,term_id,office_id,content_scope,published,chair,chair_id,vice_chair_id,member_1_id,member_2_id,member_3_id,member_4_id",
+          { count: "exact" },
+        )
         .eq("content_scope", "legislative")
         .eq("office_id", owner.id)
         .order("id");

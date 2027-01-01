@@ -131,7 +131,12 @@ export default async function NewContent({
   const options =
     scope === "legislative" &&
     (usesLegislativeFields(collection) || collection === "officials")
-      ? await legislativeOptions(context, office, collection === "committees")
+      ? await legislativeOptions(
+          context,
+          office,
+          collection === "committees",
+          collection,
+        )
       : undefined;
   const { master, term } = await searchParams;
   const barangayOptions =

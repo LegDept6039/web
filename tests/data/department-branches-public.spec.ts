@@ -63,6 +63,10 @@ function departmentApi(
   const calls: Record<string, string>[] = [];
   const exports: Partial<DepartmentApi> = {};
   const dependencies: Record<string, unknown> = {
+    "next/server": { connection: async () => {} },
+    react: { cache: (fn: unknown) => fn },
+    "@/lib/legislative/session-records": {},
+    "@/lib/news/listing": {},
     "@/lib/content/config": {
       readContentConfig: () => ({
         source: "supabase",

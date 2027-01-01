@@ -6,6 +6,7 @@ async function login(page: Page) {
   await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/superadmin$/);
+  await expect(page.locator("#admin-navigation")).toBeAttached();
 }
 test("office navigation scopes modules, expands one office and follows current route", async ({
   page,
@@ -15,6 +16,7 @@ test("office navigation scopes modules, expands one office and follows current r
   await expect(page.locator("main .staff-grid h2")).toHaveText([
     "Contacts",
     "News",
+    "Services",
     "Department Page",
     "Programs",
   ]);
@@ -25,8 +27,10 @@ test("office navigation scopes modules, expands one office and follows current r
     nav.getByRole("button", { name: "MHO", exact: true }),
   ).toHaveAttribute("aria-expanded", "true");
   await expect(nav.locator(".admin-module-links a")).toHaveText([
+    "Office overview",
     "Contacts",
     "News",
+    "Services",
     "Department Page & Head",
     "Programs",
   ]);
@@ -141,9 +145,9 @@ test("formatted news validates publication, restores formatting and renders safe
     fullPage: true,
   });
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page
     .getByRole("row")
     .filter({ hasText: slug })
@@ -202,9 +206,9 @@ test("public article displays script-like body text literally", async ({
   await page.locator('input[name="published"]').check();
   await page.locator('input[name="sort_order"]').fill("1");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   const edit = await page
     .getByRole("row")
     .filter({ hasText: slug })

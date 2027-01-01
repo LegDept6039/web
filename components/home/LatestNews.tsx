@@ -1,7 +1,7 @@
 import { SectionHeader } from "@/components/shared/ui";
 import { NewsGrid } from "@/components/news/NewsCard";
-import type { NewsArticle } from "@/types";
-export function LatestNews({ news }: { news: NewsArticle[] }) {
+import type { NewsSummary } from "@/lib/news/listing";
+export function LatestNews({ news }: { news: NewsSummary[] }) {
   return (
     <>
       <section className="light-section section home-news">

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { NewsArticle } from "@/types";
+import type { NewsSummary } from "@/lib/news/listing";
 import { getNewsSource } from "@/lib/news/source";
-export function NewsSource({ article }: { article: NewsArticle }) {
+export function NewsSource({ article }: { article: NewsSummary }) {
   const source = getNewsSource(article);
   return (
     <span className="news-source">

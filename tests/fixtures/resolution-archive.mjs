@@ -221,6 +221,7 @@ if (process.env.PORTAL_RESOLUTION_ARCHIVE_TEST_FIXTURE === "1") {
         "/rest/v1/resolutions",
         "/rest/v1/officials",
         "/rest/v1/committees",
+        "/rest/v1/legislative_archive_years",
       ].includes(url.pathname)
     )
       return previousFetch(input, init);
@@ -229,6 +230,8 @@ if (process.env.PORTAL_RESOLUTION_ARCHIVE_TEST_FIXTURE === "1") {
       throw new Error("Resolution archive fixture is read only");
     const snapshot = state();
     const table = url.pathname.split("/").at(-1);
+    if (table === "legislative_archive_years" && url.searchParams.get("collection") !== "eq.resolutions")
+      return previousFetch(input, init);
     let rows =
       table === "resolutions"
         ? baseRows
@@ -255,6 +258,15 @@ if (process.env.PORTAL_RESOLUTION_ARCHIVE_TEST_FIXTURE === "1") {
                 term_id: currentTerm,
               },
             ];
+    if (table === "legislative_archive_years") {
+      const grouped = new Map();
+      for (const saved of baseRows) {
+        const row = { ...saved, ...(snapshot.records?.[saved.id] || {}) };
+        if (row.published && row.content_scope === "legislative")
+          grouped.set(JSON.stringify([row.term_id, row.year]), { collection: "resolutions", term_id: row.term_id, year: row.year });
+      }
+      rows = [...grouped.values()];
+    }
     const embeddedFilters = new Map();
     for (const [key, value] of url.searchParams) {
       if (["select", "order", "limit", "offset"].includes(key)) continue;

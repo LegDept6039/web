@@ -4,9 +4,25 @@ import { officeContext, contentAllowed } from "@/lib/offices/server";
 import { collectionName } from "@/lib/admin/content";
 import { definitions } from "@/lib/content/schema";
 import { isDocumentCollection } from "@/lib/legislative/config";
-import { legislativeOptions } from "@/lib/legislative/server";
 import { archivePdfUrl } from "@/lib/legislative/archive-path";
 import { formatDate } from "@/lib/utils";
+type DocumentView = Record<string, unknown> & {
+  office_id: string;
+  content_scope: string;
+  published: boolean;
+  title: string;
+  number: string;
+  date_approved: string;
+  date: string;
+  archive_path?: string;
+  year: number;
+  co_author?: string;
+  author?: string;
+  summary?: string;
+  description?: string;
+  pdf_url?: string;
+  file_url?: string;
+};
 export default async function Page({
   params,
 }: {
@@ -18,9 +34,14 @@ export default async function Page({
   const context = await officeContext();
   const { data: r, error } = await context.client
     .from(definitions[collection].table)
-    .select("*")
+    .select(
+      collection === "documents"
+        ? "*,session_record:sessions!session_id(name)"
+        : "*,author_record:officials!author_id(name),co_author_record:officials!co_author_id(name),co_author_2_record:officials!co_author_2_id(name),committee_record:committees!committee_id(name),session_record:sessions!session_id(name)",
+    )
     .eq("id", id)
-    .maybeSingle();
+    .maybeSingle()
+    .overrideTypes<DocumentView, { merge: false }>();
   if (
     error ||
     !r ||
@@ -29,9 +50,10 @@ export default async function Page({
     !contentAllowed(context, collection, r, "read")
   )
     notFound();
-  const options = await legislativeOptions(context, r.office_id);
-  const official = (id: string) =>
-    options.officials.find((o) => o.id === id)?.name;
+  const relatedName = (record: unknown) =>
+    record && typeof record === "object" && "name" in record
+      ? String(record.name || "")
+      : undefined;
   const coauthors =
     r.approval_mode === "mass_motion"
       ? []
@@ -39,11 +61,11 @@ export default async function Page({
           ...new Set(
             [
               r.co_author_id
-                ? official(r.co_author_id)
+                ? relatedName(r.co_author_record)
                 : r.author_id
                   ? null
                   : r.co_author,
-              r.co_author_2_id ? official(r.co_author_2_id) : null,
+              r.co_author_2_id ? relatedName(r.co_author_2_record) : null,
             ].filter(Boolean),
           ),
         ];
@@ -72,19 +94,13 @@ export default async function Page({
             r.approval_mode === "mass_motion"
               ? null
               : r.author_id
-                ? official(r.author_id)
+                ? relatedName(r.author_record)
                 : r.author,
           ],
           ["Co-author", coauthors[0]],
           ["Second co-author", coauthors[1]],
-          [
-            "Category",
-            options.committees.find((o) => o.id === r.committee_id)?.name,
-          ],
-          [
-            "Session",
-            options.sessions.find((o) => o.id === r.session_id)?.name,
-          ],
+          ["Category", relatedName(r.committee_record)],
+          ["Session", relatedName(r.session_record)],
         ]
           .filter(([, v]) => v)
           .map(([label, value]) => (

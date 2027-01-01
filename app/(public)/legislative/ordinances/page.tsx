@@ -1,9 +1,9 @@
 import { publicTerm } from "@/lib/legislative/terms-server";
-import { inTerm, philippineDate } from "@/lib/legislative/terms";
+import { philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
 import { TermNavigation } from "@/components/legislative/TermNavigation";
 import type { Metadata } from "next";
-import { getOrdinances } from "@/lib/api";
+import { getResolutionArchive } from "@/lib/legislative/resolution-archive-server";
 import { PageHero } from "@/components/shared/ui";
 import { DocumentDirectory } from "@/components/legislative/DocumentDirectory";
 export const metadata: Metadata = {
@@ -14,11 +14,31 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ term?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { terms, selected } = await publicTerm((await searchParams).term, {
-    allowAll: true,
-  });
+  const params = await searchParams;
+  const value = (key: string) =>
+    typeof params[key] === "string" ? params[key] : undefined;
+  const requestedTerm = value("term");
+  const archiveInput = {
+    year: value("year"),
+    q: value("q"),
+    page: value("page"),
+  };
+  // All terms is known without a term lookup. Start independent public reads
+  // together; explicit term IDs still wait for the existing validation.
+  const [{ terms, selected }, initial] = await Promise.all([
+    publicTerm(requestedTerm, { allowAll: true }),
+    !requestedTerm || requestedTerm === "all"
+      ? getResolutionArchive({ ...archiveInput, term: "all" }, "ordinances")
+      : undefined,
+  ]);
+  const result =
+    initial ??
+    (await getResolutionArchive(
+      { ...archiveInput, term: selected },
+      "ordinances",
+    ));
   return (
     <>
       <PageHero
@@ -36,9 +56,8 @@ export default async function Page({
           />
           <DocumentDirectory
             kind="ordinances"
-            documents={(await getOrdinances()).filter(
-              (d) => d.contentScope !== "executive" && inTerm(d, selected),
-            )}
+            term={selected}
+            result={result}
           />
         </TermNavigation>
       </section>

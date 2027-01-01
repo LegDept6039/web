@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getOrdinances } from "@/lib/api";
+import { getOrdinance } from "@/lib/api";
 import { DocumentDetail } from "@/components/legislative/DocumentDetail";
 import { publicArchivePdfUrl } from "@/lib/legislative/archive-reader";
 export async function generateMetadata({
@@ -8,7 +8,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const doc = (await getOrdinances()).find((d) => d.id === id);
+  const doc = await getOrdinance(id);
   return { title: doc?.title ?? "Record not found" };
 }
 export default async function Page({
@@ -17,7 +17,7 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const doc = (await getOrdinances()).find((d) => d.id === id);
+  const doc = await getOrdinance(id);
   if (!doc) notFound();
   const archiveUrl =
     doc.contentScope === "legislative"

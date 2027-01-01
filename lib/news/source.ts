@@ -1,8 +1,12 @@
 import type { NewsArticle } from "@/types";
+type NewsSourceRecord = Pick<
+  NewsArticle,
+  "source" | "contentScope" | "officeId" | "barangayId"
+>;
 
 /** Use only the public projection's source; a missing slug must stay unlinked. */
 export function getNewsSource(
-  article: NewsArticle,
+  article: NewsSourceRecord,
 ): NonNullable<NewsArticle["source"]> {
   if (article.source?.name.trim()) return article.source;
   return {
@@ -13,12 +17,12 @@ export function getNewsSource(
   };
 }
 
-export function newsOfficeId(article: NewsArticle) {
+export function newsOfficeId(article: NewsSourceRecord) {
   if (article.barangayId) return `barangay:${article.barangayId}`;
   return article.officeId || `source:${getNewsSource(article).name}`;
 }
 
-export function newsOfficeOptions(articles: NewsArticle[]) {
+export function newsOfficeOptions(articles: NewsSourceRecord[]) {
   const offices = new Map<string, { id: string; name: string }>();
   for (const article of articles) {
     const id = newsOfficeId(article);

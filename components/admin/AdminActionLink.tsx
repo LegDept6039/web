@@ -40,6 +40,7 @@ export function AdminActionLink({
     <Link
       className="admin-row-action"
       href={href}
+      prefetch={false}
       aria-label={label}
       title={label}
       target={target}

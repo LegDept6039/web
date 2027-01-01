@@ -1,16 +1,16 @@
 import { publicTerm } from "@/lib/legislative/terms-server";
-import { inTerm, philippineDate } from "@/lib/legislative/terms";
+import { philippineDate } from "@/lib/legislative/terms";
 import { TermSelector } from "@/components/legislative/TermSelector";
 import {
   TermNavigation,
   TermResults,
 } from "@/components/legislative/TermNavigation";
 import type { Metadata } from "next";
-import { getSessions } from "@/lib/api";
+import { getSessionPage } from "@/lib/legislative/session-directory-server";
 import { PageHero } from "@/components/shared/ui";
 import { SessionCard } from "@/components/legislative/SessionCard";
 import Link from "next/link";
-import { pageDetails, paginationHref } from "@/lib/admin/pagination";
+import { paginationHref } from "@/lib/admin/pagination";
 import styles from "@/components/legislative/ResolutionArchive.module.css";
 export const metadata: Metadata = {
   title: "Council sessions",
@@ -24,11 +24,8 @@ export default async function Page({
 }) {
   const params = await searchParams;
   const { terms, selected } = await publicTerm(params.term);
-  const sessions = (await getSessions()).filter((session) =>
-    inTerm(session, selected),
-  );
-  const pagination = pageDetails(sessions.length, params.page, 12);
-  const { page, pageCount, start, end, total, from, to } = pagination;
+  const { sessions, pagination } = await getSessionPage(selected, params.page);
+  const { page, pageCount, start, end, total } = pagination;
   const pages = [...new Set([1, page - 1, page, page + 1, pageCount])]
     .filter((value) => value >= 1 && value <= pageCount)
     .sort((a, b) => a - b);
@@ -50,7 +47,7 @@ export default async function Page({
           <TermResults variant="cards">
             {total ? (
               <div className="session-grid">
-                {sessions.slice(from, to + 1).map((s) => (
+                {sessions.map((s) => (
                   <SessionCard key={s.id} session={s} />
                 ))}
               </div>

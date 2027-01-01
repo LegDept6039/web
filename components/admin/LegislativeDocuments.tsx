@@ -59,7 +59,10 @@ export async function LegislativeDocuments({
   const q = (params.q || "").trim().slice(0, 150);
   let query = context.client
     .from("legislative_documents")
-    .select("*", { count: "exact" })
+    .select(
+      "id,collection,document_type,title,number,date,office_id,content_scope,published",
+      { count: "exact" },
+    )
     .eq("published", true)
     .eq("content_scope", "legislative");
   if (params.office) query = query.eq("office_id", params.office);

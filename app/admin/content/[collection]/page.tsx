@@ -24,6 +24,13 @@ import { definitions } from "@/lib/content/schema";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminActionLink } from "@/components/admin/AdminActionLink";
 import { loadAdminPage } from "@/lib/admin/pagination";
+type ListRow = {
+  [column: string]: string | number | boolean | null;
+  office_id: string;
+  content_scope: string;
+  published: boolean;
+  sort_order: number;
+};
 export default async function ContentPage({
   params,
   searchParams,
@@ -99,9 +106,28 @@ export default async function ContentPage({
   const selected = selectedTerm(terms, term);
   const { table, key } = definitions[collection];
   const dateOrdered = scope === "legislative" && collection === "sessions";
+  // Lists render identity/status only; bodies, galleries and attachments belong
+  // to the editor/detail query rather than every row in the table.
+  const listColumns = [
+    key,
+    "office_id",
+    "content_scope",
+    "published",
+    "sort_order",
+    ...(collection === "contacts"
+      ? ["label", "type", "value"]
+      : ["news", "hearings", "documents", "ordinances", "resolutions"].includes(
+            collection,
+          )
+        ? ["title"]
+        : ["name"]),
+    ...(dateOrdered ? ["date"] : []),
+  ]
+    .filter((column, index, columns) => columns.indexOf(column) === index)
+    .join(",");
   let query = context.client
     .from(table)
-    .select("*", { count: "exact" })
+    .select(listColumns, { count: "exact" })
     .order(dateOrdered ? "date" : "sort_order", { ascending: !dateOrdered })
     .order(key);
   if (office) query = query.eq("content_scope", scope).eq("office_id", office);
@@ -122,7 +148,13 @@ export default async function ContentPage({
               ? "00000000-0000-0000-0000-000000000000"
               : selected,
           );
-  const { data, error, pagination } = await loadAdminPage(query, raw);
+  const { data, error, pagination } = await loadAdminPage(
+    {
+      range: (from, to) =>
+        query.range(from, to).overrideTypes<ListRow[], { merge: false }>(),
+    },
+    raw,
+  );
   const canCreate = available(context, collection, office, "write");
   return (
     <TermNavigation>
@@ -183,7 +215,7 @@ export default async function ContentPage({
                 </thead>
                 <tbody>
                   {data?.map((row) => (
-                    <tr key={row[key]}>
+                    <tr key={String(row[key])}>
                       <td>
                         {collection === "contacts"
                           ? `${row.label || row.type}: ${row.value}`
@@ -199,7 +231,7 @@ export default async function ContentPage({
                       <td>{dateOrdered ? row.date : row.sort_order}</td>
                       <td className="admin-actions-cell">
                         <AdminActionLink
-                          href={`/admin/content/${collection}/edit/${encodeURIComponent(row[key])}${row.office_id ? `?office=${encodeURIComponent(row.office_id)}` : ""}`}
+                          href={`/admin/content/${collection}/edit/${encodeURIComponent(String(row[key]))}${row.office_id ? `?office=${encodeURIComponent(row.office_id)}` : ""}`}
                           action={
                             contentAllowed(context, collection, row, "write")
                               ? "edit"

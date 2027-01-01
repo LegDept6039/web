@@ -1,4 +1,5 @@
 import { getCollection } from "@/lib/content/repository";
+import { getNews } from "@/lib/api";
 import { publicTerm } from "@/lib/legislative/terms-server";
 import { LeadershipSection } from "./LeadershipSection";
 import { LatestNews } from "./LatestNews";
@@ -20,7 +21,7 @@ export async function HomeLeadership() {
   return <LeadershipSection officials={officials} departments={departments} />;
 }
 export async function HomeNews() {
-  return <LatestNews news={await getCollection("news", {}, 3)} />;
+  return <LatestNews news={await getNews(3)} />;
 }
 export async function HomeServices() {
   return <ServicesSection services={await getCollection("services", {}, 4)} />;

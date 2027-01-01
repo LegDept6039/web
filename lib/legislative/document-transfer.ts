@@ -323,6 +323,86 @@ export async function prepareDocumentImport(
   const errors: string[] = [];
   const seen = new Set<string>();
   const relatedRecords = new Map<string, Record<string, unknown>>();
+  // Reuse only within this authorized operation. Independent reference tables
+  // are read in parallel; each request is scoped and capped by this CSV's IDs.
+  const references = new Map<
+    string,
+    Promise<{ data: Record<string, unknown>[]; error: unknown }>
+  >();
+  for (const [table, columns] of [
+    ["officials", ["author_id", "co_author_id", "co_author_2_id"]],
+    ["committees", ["committee_id"]],
+    ["sessions", ["session_id"]],
+  ] as const) {
+    const ids = [
+      ...new Set(
+        source
+          .flatMap((row) => columns.map((column) => row[column].trim()))
+          .filter(Boolean),
+      ),
+    ];
+    references.set(
+      table,
+      (async () => {
+        const data: Record<string, unknown>[] = [];
+        if (!ids.length) return { data, error: null };
+        try {
+          for (let offset = 0; ;) {
+            const result = (await context.client
+              .from(table)
+              .select(
+                `id,office_id,content_scope,term_id${table === "officials" ? ",legislative_role" : table === "sessions" ? ",date" : ""}`,
+                { count: "exact" },
+              )
+              .eq("office_id", officeId)
+              .eq("content_scope", "legislative")
+              .in("id", ids)
+              .order("id")
+              .range(offset, offset + 199)) as unknown as {
+              data: Record<string, unknown>[] | null;
+              error: unknown;
+              count: number | null;
+            };
+            if (
+              result.error ||
+              !result.data ||
+              (!result.data.length && offset < (result.count ?? 0))
+            )
+              return {
+                data: [],
+                error: result.error || new Error("Incomplete reference list"),
+              };
+            data.push(...result.data);
+            if (
+              data.length >= (result.count ?? ids.length) ||
+              !result.data.length
+            )
+              break;
+            offset += result.data.length;
+          }
+          for (const record of data)
+            relatedRecords.set(`${table}:${record.id}`, record);
+          return { data, error: null };
+        } catch (error) {
+          return { data: [], error };
+        }
+      })(),
+    );
+  }
+  const lookups = {
+    terms: getTerms(context.client),
+    sessions: references.get("sessions")!,
+  };
+  // Settle the terms read with the reference reads before per-record validation
+  // so rejected promises are handled even when an earlier row is malformed.
+  const termResult = await lookups.terms.then(
+    (data) => ({ data, error: null }),
+    (error) => ({ data: null, error }),
+  );
+  await Promise.all(references.values());
+  lookups.terms = termResult.error
+    ? Promise.resolve([])
+    : Promise.resolve(termResult.data!);
   for (const [index, input] of source.entries()) {
     try {
       if (input.id.trim())
@@ -367,7 +447,8 @@ export async function prepareDocumentImport(
       const row = parseLegislative(collection, form, null);
       row.office_id = officeId;
       row.content_scope = "legislative";
-      await assignRecordTerm(context.client, collection, row, form);
+      if (termResult.error) throw termResult.error;
+      await assignRecordTerm(context.client, collection, row, form, lookups);
       for (const column of [
         "author_id",
         "co_author_id",
@@ -383,22 +464,7 @@ export async function prepareDocumentImport(
               ? "sessions"
               : "officials";
         const key = `${relatedCollection}:${row[column]}`;
-        let related = relatedRecords.get(key);
-        if (!related) {
-          const result = await context.client
-            .from(relatedCollection)
-            .select("*")
-            .eq("id", row[column])
-            .eq("office_id", officeId)
-            .eq("content_scope", "legislative")
-            .maybeSingle();
-          if (result.error || !result.data)
-            throw new Error(
-              "Choose related records from this Legislative office and term. Download Reference IDs to find valid records.",
-            );
-          related = result.data;
-          relatedRecords.set(key, related!);
-        }
+        const related = relatedRecords.get(key);
         if (
           !related ||
           related.office_id !== officeId ||

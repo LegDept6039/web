@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { officeAllowsCollection } from "./collections";
 import type { Collection } from "@/lib/content/schema";
 import { isBarangayAffairsOffice } from "@/lib/barangays/permissions";
@@ -19,12 +20,20 @@ async function allRows(
   for (;;) {
     let query = client
       .from(table)
-      .select("*", { count: "exact" })
+      .select(
+        table === "departments"
+          ? "id,name,short_name,slug,department,parent_department_id,description,active,archived_at,updated_at"
+          : "office_id,permission_level",
+        { count: "exact" },
+      )
       .order(table === "departments" ? "id" : "office_id")
       .range(output.length, output.length + 199);
     if (table === "departments") query = query.is("archived_at", null);
     if (userId) query = query.eq("user_id", userId);
-    const { data, error, count } = await query;
+    const { data, error, count } = await query.overrideTypes<
+      Record<string, unknown>[],
+      { merge: false }
+    >();
     if (error)
       throw new Error(
         "Office configuration is unavailable. Apply the office-access migrations through 009.",
@@ -44,7 +53,7 @@ export async function readOfficeAccess(
     userId,
   )) as unknown as Access[];
 }
-export async function officeContext(writable = false) {
+async function loadOfficeContext(writable: boolean) {
   const staff = await requireStaff(false, writable);
   const [offices, access] = await Promise.all([
     allRows(staff.client, "departments"),
@@ -66,6 +75,10 @@ export async function officeContext(writable = false) {
       ),
     access: access as unknown as Access[],
   };
+}
+const renderOfficeContext = cache(() => loadOfficeContext(false));
+export async function officeContext(writable = false) {
+  return writable ? loadOfficeContext(true) : renderOfficeContext();
 }
 export type OfficeContext = Awaited<ReturnType<typeof officeContext>>;
 export function allowed(

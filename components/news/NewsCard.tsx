@@ -2,13 +2,13 @@ import { NewsSource } from "./NewsSource";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import type { NewsArticle } from "@/types";
+import type { NewsSummary } from "@/lib/news/listing";
 import { formatDate } from "@/lib/utils";
 export function NewsCard({
   article,
   compact = false,
 }: {
-  article: NewsArticle;
+  article: NewsSummary;
   compact?: boolean;
 }) {
   return (
@@ -45,7 +45,7 @@ export function NewsGrid({
   compact = false,
   uniform = false,
 }: {
-  articles: NewsArticle[];
+  articles: NewsSummary[];
   compact?: boolean;
   uniform?: boolean;
 }) {

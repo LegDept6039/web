@@ -8,14 +8,22 @@ import {
   readMockResolutionArchive,
   readResolutionArchive,
   type ResolutionArchiveInput,
+  type ArchiveCollection,
 } from "./resolution-archive";
 
-export async function getResolutionArchive(input: ResolutionArchiveInput) {
+export async function getResolutionArchive(
+  input: ResolutionArchiveInput,
+  collection: ArchiveCollection = "resolutions",
+) {
   const config = readContentConfig(process.env);
   if (config.source === "mock")
-    return readMockResolutionArchive(input, readMockCollection("resolutions"));
+    return readMockResolutionArchive(
+      input,
+      readMockCollection(collection),
+      collection,
+    );
   await connection();
-  return readResolutionArchive(input, config.supabase);
+  return readResolutionArchive(input, config.supabase, fetch, collection);
 }
 
 /** Request-local deduplication only; public edits are read again on every request. */

@@ -25,7 +25,7 @@ export default async function Page({
   const { slug } = await params;
   const a = await getArticle(slug);
   if (!a) notFound();
-  const related = (await getNews()).filter((n) => n.slug !== slug).slice(0, 3);
+  const related = (await getNews(4)).filter((n) => n.slug !== slug).slice(0, 3);
   return (
     <section className="container section">
       <article className="article">

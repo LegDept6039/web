@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { officeContext, readOfficeAccess } from "@/lib/offices/server";
+import { officeContext } from "@/lib/offices/server";
+import { readOfficeAccessDirectory } from "@/lib/offices/access-directory";
 import { requireStaff } from "@/lib/auth/server";
 import { loadAdminPage } from "@/lib/admin/pagination";
 import { AdminPagination } from "@/components/admin/AdminPagination";
@@ -28,16 +29,10 @@ export default async function Users({
       .order("user_id"),
     params.page,
   );
-  const access = (
-    await Promise.all(
-      (users || []).map(async (user) =>
-        (await readOfficeAccess(client, user.user_id)).map((a) => ({
-          ...a,
-          user_id: user.user_id,
-        })),
-      ),
-    )
-  ).flat();
+  const access = await readOfficeAccessDirectory(
+    client,
+    (users || []).map((user) => user.user_id),
+  );
   return (
     <>
       <h1>Users & access control</h1>
@@ -67,7 +62,9 @@ export default async function Users({
                 ].map((h) => (
                   <th
                     key={h}
-                    className={h === "Actions" ? "admin-actions-cell" : undefined}
+                    className={
+                      h === "Actions" ? "admin-actions-cell" : undefined
+                    }
                   >
                     {h}
                   </th>

@@ -43,4 +43,23 @@ async function load<K extends Collection>(
     limit,
   );
 }
-export const getCollection = cache(load);
+// React compares cache arguments by identity. Canonical primitive filters let
+// metadata and the page share a read even when each creates its own object.
+// This cache lasts for one server render, so publishing stays visible on the
+// next request, including content imported directly through SQL Editor.
+const loadRequest = cache(
+  (collection: Collection, filters: string, limit?: number) =>
+    load(collection, JSON.parse(filters) as ContentFilters, limit),
+);
+export function getCollection<K extends Collection>(
+  collection: K,
+  filters: ContentFilters = {},
+  limit?: number,
+): Promise<Collections[K][]> {
+  const key = JSON.stringify(
+    Object.fromEntries(
+      Object.entries(filters).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+  );
+  return loadRequest(collection, key, limit) as Promise<Collections[K][]>;
+}

@@ -115,6 +115,7 @@ test("Executive navigation stays scoped and user cannot forge Legislative access
     "Office overview",
     "Contacts",
     "News",
+    "Services",
     "Department Page & Head",
     "Programs",
   ]);
@@ -309,9 +310,11 @@ test("homepage shows four sorted Legislative officials and updates after editing
     await page
       .getByRole("button", { name: "Save record", exact: true })
       .click();
-    await expect(page.getByRole("status")).toHaveText(
-      "Record saved successfully.",
-    );
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "Record saved successfully." }),
+    ).toHaveText("Record saved successfully.");
     await expect(
       page.getByRole("columnheader", { name: "Sort Order", exact: true }),
     ).toBeVisible();
@@ -330,9 +333,9 @@ test("homepage shows four sorted Legislative officials and updates after editing
   await page.goto(editUrls[4]);
   await page.locator('input[name="sort_order"]').fill("1");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Record saved successfully.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully." }),
+  ).toHaveText("Record saved successfully.");
   await page.goto("/");
   await expect(page.locator(".official-card h3")).toHaveText(
     [4, 0, 1, 2].map((i) => `${prefix} ${i}`),

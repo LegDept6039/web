@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Search, X } from "lucide-react";
-import type { NewsArticle } from "@/types";
+import type { NewsSummary } from "@/lib/news/listing";
 import { NewsGrid } from "./NewsCard";
 import { EmptyState } from "@/components/shared/ui";
 import {
@@ -13,7 +13,7 @@ export function NewsDirectory({
   articles,
   departments,
 }: {
-  articles: NewsArticle[];
+  articles: NewsSummary[];
   departments?: { id: string; name: string }[];
 }) {
   const [query, setQuery] = useState("");

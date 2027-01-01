@@ -24,6 +24,7 @@ async function openRecord(authorized: boolean, office: string, exists = true) {
     "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
     "@/lib/legislative/server": {},
     "@/lib/barangays/news-options": {},
+    "@/lib/legislative/archive-upload-config": {},
     "@/lib/legislative/config": {},
     "@/lib/auth/diagnostics": { authDiagnostic: () => undefined },
     "@/components/admin/ContentBreadcrumb": {},

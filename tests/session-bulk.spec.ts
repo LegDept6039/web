@@ -81,9 +81,11 @@ test("bulk add saves multiple published sessions in the selected historical term
       `/admin/content/sessions\\?office=${office}&term=${previous}&created=2`,
     ),
   );
-  await expect(page.getByRole("status")).toContainText(
-    "2 sessions added successfully.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "2 sessions added successfully." }),
+  ).toHaveText("2 sessions added successfully.");
   for (const type of ["regular", "special"])
     await expect(
       page
@@ -122,7 +124,7 @@ test("bulk validation preserves rows and permissions, and forged publication fla
   await page
     .getByRole("button", { name: "Save 2 sessions", exact: true })
     .click();
-  await expect(page.locator(".staff-error")).toContainText(
+  await expect(page.locator('.staff-error[role="alert"]')).toContainText(
     "Session 2: Date must be within the selected term",
   );
   await expect(
@@ -161,11 +163,17 @@ test("bulk validation preserves rows and permissions, and forged publication fla
     }),
   ).toBeVisible();
   await page.goto(`/admin/content/sessions/bulk?office=${office}&term=${term}`);
-  await fill(page, 1, "Duplicate", "2026-10-01", `automatic-${info.project.name}`);
+  await fill(
+    page,
+    1,
+    "Duplicate",
+    "2026-10-01",
+    `automatic-${info.project.name}`,
+  );
   await page
     .getByRole("button", { name: "Save 1 session", exact: true })
     .click();
-  await expect(page.locator(".staff-error")).toContainText(
+  await expect(page.locator('.staff-error[role="alert"]')).toContainText(
     "already exists in this term",
   );
   // A valid row cannot turn a forged office or term into authority.
@@ -178,7 +186,9 @@ test("bulk validation preserves rows and permissions, and forged publication fla
   await page
     .getByRole("button", { name: "Save 1 session", exact: true })
     .click();
-  await expect(page.locator(".staff-error")).toContainText("editing access");
+  await expect(page.locator('.staff-error[role="alert"]')).toContainText(
+    "editing access",
+  );
 });
 
 test("read-only and Executive-only users cannot enter bulk session creation", async ({

@@ -3,11 +3,13 @@ const office = "10000000-0000-4000-8000-000000000004";
 const current = "20000000-0000-4000-8000-000000000001",
   previous = "20000000-0000-4000-8000-000000000002";
 
-test("public document lists offer All terms and preserve the selected document type", async ({
+test("public document lists default to All terms and preserve the selected document type", async ({
   page,
 }) => {
   const term = page.getByLabel("Legislative Term", { exact: true });
   await page.goto("/legislative/ordinances");
+  await expect(term).toHaveValue("all");
+  await term.selectOption(current);
   await expect(term).toHaveValue(current);
   await expect(
     term.getByRole("option", { name: "All terms", exact: true }),
@@ -17,7 +19,10 @@ test("public document lists offer All terms and preserve the selected document t
   await expect(term).toHaveValue("all");
   await expect(page.locator(".term-selector time")).toHaveCount(0);
 
+  await page.goto("/legislative/documents?type=agenda");
+  await expect(term).toHaveValue("all");
   await page.goto(`/legislative/documents?type=agenda&term=${previous}&page=2`);
+  await expect(term).toHaveValue(previous);
   await term.selectOption("all");
   await expect(page).toHaveURL(
     (url) =>
@@ -43,6 +48,7 @@ test("public document lists offer All terms and preserve the selected document t
   );
 
   await page.goto("/legislative/members");
+  await expect(term).toHaveValue(current);
   await expect(
     term.getByRole("option", { name: "All terms", exact: true }),
   ).toHaveCount(0);
@@ -100,6 +106,7 @@ test("legacy official opens from the historical list and keeps its ID after term
   await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator("#admin-navigation")).toBeAttached();
   await page.goto(`/admin/content/officials?office=${office}&term=unassigned`);
   const row = page.getByRole("row").filter({ hasText: name });
   await expect(
@@ -127,9 +134,9 @@ test("legacy official opens from the historical list and keeps its ID after term
   await expect(description).not.toHaveAttribute("required");
   await description.fill("");
   await page.getByRole("button", { name: "Save record", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Record saved successfully",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Record saved successfully" }),
+  ).toHaveText("Record saved successfully.");
   await expect(page.locator(".admin-table")).toBeVisible();
   await page.goto(`/admin/content/officials/edit/${id}?office=${office}`);
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
@@ -269,6 +276,7 @@ test("staff forms filter relationships by term and dashboard counts follow selec
   await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator("#admin-navigation")).toBeAttached();
   await expect(
     page.locator(".legislative-summary-grid .legislative-count").first(),
   ).toHaveText("3");
@@ -346,7 +354,7 @@ test("staff forms filter relationships by term and dashboard counts follow selec
   ).toHaveValue("");
   await expect(
     page.getByRole("option", { name: "Previous Session", exact: true }),
-  ).toHaveValue("term-old-session");
+  ).toHaveAttribute("value", "term-old-session");
   await page.screenshot({
     path: info.outputPath("admin-term-form.png"),
     fullPage: true,
@@ -365,6 +373,7 @@ test("Superadmin creates and edits terms through the CMS", async ({
   await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/superadmin$/);
+  await expect(page.locator("#admin-navigation")).toBeAttached();
   await page.goto("/superadmin/legislative-terms");
   await page
     .getByLabel("Term Name", { exact: true })
@@ -376,7 +385,9 @@ test("Superadmin creates and edits terms through the CMS", async ({
     .getByLabel("End Date", { exact: true })
     .fill(info.project.name === "mobile" ? "2037-06-30" : "2034-06-30");
   await page.getByRole("button", { name: "Save term", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Term saved");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Term saved" }),
+  ).toHaveText("Term saved.");
   const row = page
     .getByRole("row")
     .filter({ hasText: `Future Council ${info.project.name}` });
@@ -411,6 +422,7 @@ test("dated records save the actual-date term and recalculate when edited", asyn
   await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator("#admin-navigation")).toBeAttached();
   await page.goto(
     `/admin/content/sessions/new?office=${office}&term=${current}`,
   );
@@ -483,7 +495,11 @@ test("dated records save the actual-date term and recalculate when edited", asyn
     .locator(".admin-table tbody tr td:nth-child(4)")
     .allTextContents();
   expect(dates.length).toBeGreaterThan(1);
-  expect(dates).toEqual([...dates].sort().reverse());
+  const timestamps = dates.map((date) => Date.parse(date));
+  expect(timestamps.every(Number.isFinite)).toBe(true);
+  expect(timestamps).toEqual(
+    [...timestamps].sort((left, right) => right - left),
+  );
   await page.goto(`/admin/content/sessions/edit/${id}?office=${office}`);
   await expect(
     page.getByRole("status", {

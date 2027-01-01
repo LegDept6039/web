@@ -76,6 +76,7 @@ export function ResolutionArchive({
                   <td>
                     <Link
                       href={`/legislative/resolutions/${encodeURIComponent(document.id)}?${new URLSearchParams({ returnTo })}`}
+                      prefetch={false}
                       className="text-link"
                     >
                       View record <ArrowUpRight size={14} aria-hidden="true" />

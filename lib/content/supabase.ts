@@ -43,6 +43,7 @@ export async function readSupabaseCollection<K extends Collection>(
       ? "date"
       : undefined;
   const results: Collections[K][] = [];
+  let total: number | undefined;
   const columns = Object.values(definition.fields)
     .map((f) => f.column)
     .join(",");
@@ -87,7 +88,10 @@ export async function readSupabaseCollection<K extends Collection>(
           headers: {
             apikey: config.key,
             Accept: "application/json",
-            Prefer: "count=exact",
+            // Only an unbounded collection needs a completion count, once.
+            ...(limit === undefined && total === undefined
+              ? { Prefer: "count=exact" }
+              : {}),
           },
           cache: "no-store",
           redirect: "error",
@@ -108,8 +112,7 @@ export async function readSupabaseCollection<K extends Collection>(
       throw new Error(`Invalid database response for ${collection}.`);
     const range = response.headers.get("content-range");
     const totalPart = range?.split("/")[1];
-    const total =
-      totalPart && /^\d+$/.test(totalPart) ? Number(totalPart) : undefined;
+    if (totalPart && /^\d+$/.test(totalPart)) total = Number(totalPart);
     if (rows.length === 0) {
       if (total !== undefined && results.length < total)
         throw new Error(`Incomplete database response for ${collection}.`);

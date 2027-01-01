@@ -175,7 +175,7 @@ test("archive pages and filters all matching published records before slicing", 
   expect(errors).toEqual([]);
 });
 
-test("All terms combines published archives and keeps filters when switching terms", async ({
+test("All terms is the default, combines published archives and keeps filters when switching terms", async ({
   page,
 }, info) => {
   await page.goto(archive);
@@ -183,15 +183,12 @@ test("All terms combines published archives and keeps filters when switching ter
   const year = page.getByRole("combobox", { name: "Filter by year" });
   const rows = page.locator(".legislative-table tbody tr");
   const count = page.locator(".results-count");
-  await expect(term).toHaveValue(currentTerm);
-  await expect(count).toContainText("142 resolutions found");
+  await expect(term).toHaveValue("all");
+  await expect(count).toContainText("144 resolutions found");
   await expect(
     term.getByRole("option", { name: "All terms", exact: true }),
   ).toHaveAttribute("value", "all");
 
-  await term.selectOption("all");
-  await expect(page).toHaveURL((url) => url.searchParams.get("term") === "all");
-  await expect(count).toContainText("144 resolutions found");
   await expect(rows).toHaveCount(25);
   await expect(year.locator("option")).toHaveText([
     "All years",

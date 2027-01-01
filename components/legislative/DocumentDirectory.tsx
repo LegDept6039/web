@@ -1,35 +1,65 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, ArrowUpRight, X } from "lucide-react";
-import type { LegislativeDocument } from "@/types";
+import type { ResolutionArchiveResult } from "@/lib/legislative/resolution-archive";
 import { formatDate } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/ui";
 import { TermResults } from "./TermNavigation";
 import { documentNumberForDisplay } from "@/lib/legislative/document-number";
-import {
-  documentAuthorshipSummary,
-  documentCoauthorNames,
-} from "@/lib/legislative/document-authorship";
+import { documentAuthorshipSummary } from "@/lib/legislative/document-authorship";
+import styles from "./ResolutionArchive.module.css";
 export function DocumentDirectory({
-  documents,
+  result,
+  term,
   kind,
 }: {
-  documents: LegislativeDocument[];
+  result: ResolutionArchiveResult;
+  term: string;
   kind: "ordinances" | "resolutions";
 }) {
-  const [query, setQuery] = useState("");
-  const [year, setYear] = useState("all");
-  const years = [...new Set(documents.map((d) => d.year))].sort(
-    (a, b) => b - a,
-  );
-  const filtered = documents.filter(
-    (d) =>
-      (year === "all" || String(d.year) === year) &&
-      `${documentNumberForDisplay(d.number, d.year)} ${d.title} ${d.approvalMode === "mass_motion" ? "Mass motion" : `${d.author} ${documentCoauthorNames(d).join(" ")}`}`
-        .toLowerCase()
-        .includes(query.toLowerCase().trim()),
-  );
+  const router = useRouter();
+  const [query, setQuery] = useState(result.query);
+  const [year, setYear] = useState(result.year);
+  const draft = useRef({ query: result.query, year: result.year });
+  const committed = useRef({ query: result.query, year: result.year });
+  const { documents: filtered, total, years, page, pageSize } = result;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const href = (value: number, q = result.query, y = result.year) => {
+    const params = new URLSearchParams({ term });
+    if (q.trim()) params.set("q", q.trim());
+    if (y !== "all") params.set("year", y);
+    if (value > 1) params.set("page", String(value));
+    return `/legislative/${kind}?${params}`;
+  };
+  // Debounce typing while retaining the existing live-search controls. The
+  // complete dataset is searched in Postgres before returning a single page.
+  useEffect(() => {
+    const previous = committed.current;
+    committed.current = { query: result.query, year: result.year };
+    if (
+      draft.current.query === previous.query &&
+      draft.current.year === previous.year
+    ) {
+      draft.current = committed.current;
+      setQuery(result.query);
+      setYear(result.year);
+    }
+  }, [result.query, result.year]);
+  useEffect(() => {
+    if (query.trim() === result.query && year === result.year) return;
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({ term });
+      if (query.trim()) params.set("q", query.trim());
+      if (year !== "all") params.set("year", year);
+      router.replace(`/legislative/${kind}?${params}`, { scroll: false });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query, year, result.query, result.year, term, kind, router]);
+  const pages = [...new Set([1, page - 1, page, page + 1, pageCount])]
+    .filter((value) => value >= 1 && value <= pageCount)
+    .sort((a, b) => a - b);
   return (
     <>
       <div className="filter-bar">
@@ -39,12 +69,22 @@ export function DocumentDirectory({
           <input
             placeholder={`Search ${kind} by title, number, or author…`}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            maxLength={200}
+            onChange={(e) => {
+              draft.current.query = e.target.value;
+              setQuery(e.target.value);
+            }}
           />
         </label>
         <label className="select-field">
           <span className="sr-only">Filter by year</span>
-          <select value={year} onChange={(e) => setYear(e.target.value)}>
+          <select
+            value={year}
+            onChange={(e) => {
+              draft.current.year = e.target.value;
+              setYear(e.target.value);
+            }}
+          >
             <option value="all">All years</option>
             {years.map((y) => (
               <option key={y} value={y}>
@@ -58,6 +98,7 @@ export function DocumentDirectory({
           onClick={() => {
             setYear("all");
             setQuery("");
+            draft.current = { query: "", year: "all" };
           }}
         >
           <X size={15} />
@@ -66,8 +107,7 @@ export function DocumentDirectory({
       </div>
       <TermResults>
         <div className="results-count" aria-live="polite">
-          {filtered.length} {kind} found{" "}
-          <span>Published legislative records</span>
+          {total} {kind} found <span>Published legislative records</span>
         </div>
         {filtered.length > 0 && (
           <table className="legislative-table">
@@ -103,6 +143,7 @@ export function DocumentDirectory({
                   <td>
                     <Link
                       href={`/legislative/${kind}/${d.id}`}
+                      prefetch={false}
                       className="text-link"
                     >
                       View record
@@ -115,6 +156,51 @@ export function DocumentDirectory({
           </table>
         )}
         {!filtered.length && <EmptyState />}
+        {total > 0 && (
+          <nav
+            className={styles.pagination}
+            aria-label={`${kind === "ordinances" ? "Ordinances" : "Resolutions"} pagination`}
+          >
+            <p>
+              Showing {(page - 1) * pageSize + 1}–
+              {Math.min(page * pageSize, total)} of {total}
+              {" · "}Page {page} of {pageCount}
+            </p>
+            {pageCount > 1 && (
+              <div className={styles.links}>
+                {page > 1 && (
+                  <Link href={href(page - 1)} rel="prev">
+                    Previous page
+                  </Link>
+                )}
+                {pages.map((value) =>
+                  value === page ? (
+                    <span
+                      key={value}
+                      aria-current="page"
+                      className={styles.current}
+                    >
+                      {value}
+                    </span>
+                  ) : (
+                    <Link
+                      key={value}
+                      href={href(value)}
+                      aria-label={`Page ${value}`}
+                    >
+                      {value}
+                    </Link>
+                  ),
+                )}
+                {page < pageCount && (
+                  <Link href={href(page + 1)} rel="next">
+                    Next page
+                  </Link>
+                )}
+              </div>
+            )}
+          </nav>
+        )}
       </TermResults>
     </>
   );
